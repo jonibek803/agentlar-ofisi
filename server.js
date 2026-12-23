@@ -1,62 +1,92 @@
+
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { GoogleGenAI } from "@google/genai";
 
 const PORT = process.env.PORT || 3000;
-const API_KEY = process.env.GEMINI_API_KEY;
+const KEY = process.env.GEMINI_API_KEY;
+const MODEL = "gemini-3.5-flash-lite";
 const ROOT = process.cwd();
+
+const agents = [
+  "Reja agenti",
+  "Tadqiqot agenti",
+  "Ijro agenti",
+  "Tahlilchi agent"
+];
+
+async function ask(role, task) {
+  if (!KEY) throw new Error("GEMINI_API_KEY kiritilmagan");
+  const ai = new GoogleGenAI({ apiKey: KEY });
+  const r = await ai.models.generateContent({
+    model: MODEL,
+    contents: `Sen ${role}s an. O'zbek tilida ishlagin.
+Vazifa: ${task}
+Faqat bajara oladigan ishingni ayt. Internetga yoki tashqi
+dasturlarga kirganman deb yolg'on gapirma.`
+  });
+  return r.text || "Javob olinmadi.";
+}
+
+async function runTeam(message) {
+  const plan = await ask("Reja agenti", message);
+  const research = await ask("Tadqiqot agenti",
+    message + "\nReja:\n" + plan);
+  const execution = await ask("Ijro agenti",
+    message + "\nReja:\n" + plan + "\nTahlil:\n" + research);
+  const result = await ask("Tahlilchi agent",
+    message + "\nTayyorlangan natija:\n" + execution);
+  return result;
+}
 
 const server = http.createServer(async (req, res) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
 
   if (req.method === "OPTIONS") {
     res.writeHead(204);
     return res.end();
   }
 
-  if (req.url === "/api/health") {
-    res.writeHead(200, { "Content-Type": "application/json" });
-    return res.end(JSON.stringify({ status: "online", ai: !!API_KEY }));
+  const url = new URL(req.url, "http://localhost");
+
+  if (url.pathname === "/api/health") {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({
+      status:"online", ai:!!KEY, agents:agents.length
+    }));
   }
 
-  if (req.url === "/api/boss" && req.method === "POST") {
+  if (url.pathname === "/api/agents") {
+    res.writeHead(200, {"Content-Type":"application/json"});
+    return res.end(JSON.stringify({agents}));
+  }
+
+  if (url.pathname === "/api/boss" && req.method === "POST") {
     let body = "";
     req.on("data", chunk => body += chunk);
     req.on("end", async () => {
       try {
-        const { message } = JSON.parse(body || "{}");
-        if (!message) throw new Error("Xabar bo‘sh");
-
-        if (!API_KEY) {
-          res.writeHead(200, { "Content-Type": "application/json" });
-          return res.end(JSON.stringify({
-            reply: "Men BOSSman. Hozir demo rejimdaman. Gemini API kaliti ulanmagan."
-          }));
-        }
-
-        const ai = new GoogleGenAI({ apiKey: API_KEY });
-        const result = await ai.models.generateContent({
-          model: "gemini-3.5-flash-lite",
-          contents: `Sen Agentlar ofisining BOSS AI yordamchisisan. O‘zbek tilida javob ber. Vazifalarni aniq rejalashtir va foydalanuvchiga yordam ber.\n\nFoydalanuvchi: ${message}`
-        });
-
-        res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ reply: result.text || "Javob olinmadi." }));
-      } catch (error) {
-        res.writeHead(500, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ error: error.message }));
+        const {message} = JSON.parse(body || "{}");
+        if (!message) throw new Error("Vazifa yozilmagan");
+        const reply = await runTeam(message);
+        res.writeHead(200, {"Content-Type":"application/json"});
+        res.end(JSON.stringify({reply}));
+      } catch (e) {
+        res.writeHead(500, {"Content-Type":"application/json"});
+        res.end(JSON.stringify({error:e.message}));
       }
     });
     return;
   }
 
-  const requested = req.url === "/" ? "/index.html" : decodeURIComponent(req.url.split("?")[0]);
-  const file = path.join(ROOT, "public", requested);
+  const requested = url.pathname === "/" ? "/index.html" : decodeURIComponent(url.pathname);
+  const dir = path.resolve(ROOT, "public");
+  const file = path.resolve(dir, "." + requested);
 
-  if (!file.startsWith(path.join(ROOT, "public"))) {
+  if (!file.startsWith(dir + path.sep) && file !== dir) {
     res.writeHead(403);
     return res.end("Forbidden");
   }
@@ -66,17 +96,16 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(404);
       return res.end("Sahifa topilmadi");
     }
-    const ext = path.extname(file);
     const types = {
-      ".html": "text/html; charset=utf-8",
-      ".css": "text/css",
-      ".js": "text/javascript"
+      ".html":"text/html; charset=utf-8",
+      ".css":"text/css; charset=utf-8",
+      ".js":"text/javascript; charset=utf-8"
     };
-    res.writeHead(200, { "Content-Type": types[ext] || "application/octet-stream" });
+    res.writeHead(200, {
+      "Content-Type":types[path.extname(file)] || "application/octet-stream"
+    });
     res.end(data);
   });
 });
 
-server.listen(PORT, () => {
-  console.log(`Agentlar ofisi: ${PORT} portda ishga tushdi`);
-});
+server.listen(PORT, () => console.log("Agentlar ofisi ishga tushdi: " + PORT));
