@@ -91,5 +91,5 @@ test("larger media uploads are configured", () => {
   assert.ok(html.includes("har biri 20 MB, jami 40 MB gacha"));
   assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
   assert.match(app, /https:\/\/image\.pollinations\.ai\/prompt/);
-  assert.match(app, /rasm\\\\s\+yarat/);
+  assert.match(app, /rasm\\s\+yarat/);
 });
