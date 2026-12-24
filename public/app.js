@@ -114,8 +114,76 @@ async function handleChatVideoOAuth(){
   }catch(e){addTextMessage("AI video ulanish xatosi: "+e.message,"bot")}
 }
 
-function addExternalMediaHelp(kind,prompt){const el=document.createElement("div");el.className="message bot";const sender=document.createElement("div");sender.className="sender";sender.textContent=kind==="image"?"AI RASM":"AI VIDEO";const body=document.createElement("div");body.textContent=kind==="image"?"So‘rovingiz bo‘yicha rasm tayyorlanmoqda." :"Video so‘rovingiz agentlar tomonidan tahlil qilinib, yaratilmoqda.";el.append(sender,body);if(kind==="image"){const notice=document.createElement("div");notice.textContent="Bepul AI rasm navbatga qo‘yilmoqda. Eslatma: prompt hamjamiyat serveriga yuboriladi; anonim matnli promptlar LAION bilan ulashilishi mumkin.";el.append(notice);(async()=>{try{const r=await fetch("/api/image-generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});const started=await r.json();if(!r.ok)throw Error(started.error||"Rasm yaratilmadi.");for(let i=0;i<455;i++){await new Promise(resolve=>setTimeout(resolve,2000));const check=await fetch("/api/image-jobs/"+encodeURIComponent(started.jobId),{cache:"no-store"});const d=await check.json();if(!check.ok)throw Error(d.error||"Rasm vazifasi topilmadi.");if(d.status==="failed")throw Error(d.error||"Rasm yaratilmadi.");if(d.status==="completed"){const img=document.createElement("img");img.alt="AI yaratgan rasm";img.loading="lazy";img.style.maxWidth="100%";img.style.borderRadius="12px";img.style.display="block";img.style.marginTop="10px";const fileUrl="/api/image-jobs/"+encodeURIComponent(started.jobId)+"/file";img.src=fileUrl;const link=document.createElement("a");link.href=fileUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Rasmni to‘liq ochish / saqlash";link.style.color="var(--accent,#8ab4ff)";link.style.display="block";link.style.marginTop="8px";notice.remove();el.append(img,link);return}notice.textContent=d.progress||"AI rasm tayyorlanmoqda…"}throw Error("Rasm navbati 15 daqiqada tugamadi. Keyinroq qayta urinib ko‘ring.")}catch(err){notice.textContent="Rasm yaratilmadi: "+err.message}})()}else{const notice=document.createElement("div");notice.textContent="AI video so‘rovingiz qabul qilindi…";el.append(notice);generateChatVideo(prompt,notice)}messages.appendChild(el);el.scrollIntoView({behavior:"smooth",block:"end"})}
-function detectMediaIntent(text){const t=text.toLowerCase();if(/video|rolik|reels|motion design|animatsiya/i.test(t)&&!/tahlil|analiz|ko‘rib chiq|ko'rib chiq|montaj qil|kesib ber|subtitr|matnini chiqar/i.test(t))return"video";const action=/yarat|chiz|generatsiya|tayyorla|qilib ber|yasab ber|animatsiya qil|create|generate|make|render|tayyorlab ber|tashlab ber/i.test(t);if(!action)return null;if(/rasm|surat|poster|afisha|muqova|thumbnail|logo|illyustratsiya|illustration/i.test(t))return"image";return null}
+async function generateChatMotionVideo(prompt,notice,container){
+  let stream=null;
+  try{
+    notice.textContent="AI sahna rasmi tayyorlanmoqda. Bepul hamjamiyat navbati ishlatiladi…";
+    const startedResponse=await fetch("/api/image-generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
+    const started=await startedResponse.json();
+    if(!startedResponse.ok)throw Error(started.error||"AI sahna rasmi yaratilmadi.");
+    let completed=false;
+    for(let i=0;i<455;i++){
+      await new Promise(resolve=>setTimeout(resolve,2000));
+      const response=await fetch("/api/image-jobs/"+encodeURIComponent(started.jobId),{cache:"no-store"}),job=await response.json();
+      if(!response.ok)throw Error(job.error||"Rasm vazifasi topilmadi.");
+      if(job.status==="failed")throw Error(job.error||"AI sahna rasmi yaratilmadi.");
+      if(job.status==="completed"){completed=true;break}
+      notice.textContent=job.progress||"AI sahna rasmi navbatda…";
+    }
+    if(!completed)throw Error("AI rasm navbati 15 daqiqada tugamadi.");
+    const image=new Image();
+    await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error("AI rasmni brauzerda ochib bo‘lmadi."));image.src="/api/image-jobs/"+encodeURIComponent(started.jobId)+"/file"});
+    const W=1080,H=1920,seconds=8,canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+    const ctx=canvas.getContext("2d");
+    if(!ctx||!canvas.captureStream||!("MediaRecorder"in window)){
+      const img=document.createElement("img");img.src=image.src;img.alt="AI sahna rasmi";img.style.width="100%";img.style.borderRadius="12px";
+      const link=document.createElement("a");link.href="/motion-studio.html";link.textContent="Rasm asosida motion video eksport qilish";link.style.color="var(--accent,#8ab4ff)";
+      notice.textContent="Brauzer avtomatik video eksportni qo‘llamadi. AI sahna rasmi tayyor:";
+      container.append(img,link);return;
+    }
+    function drawShot(progress){
+      const shot=Math.min(3,Math.floor(progress*4)),local=progress*4-shot;
+      const zoom=[1.035,1.12,1.19,1.09][shot]+local*.045;
+      const panX=[-.035,.025,.045,-.02][shot]*W+Math.sin(local*Math.PI)*W*.012;
+      const panY=[.018,-.025,.012,.03][shot]*H+Math.sin(local*Math.PI)*H*.01;
+      const scale=Math.max(W/image.width,H/image.height)*zoom,iw=image.width*scale,ih=image.height*scale;
+      ctx.drawImage(image,(W-iw)/2-panX,(H-ih)/2-panY,iw,ih);
+    }
+    function drawFrame(elapsed){
+      const progress=Math.max(0,Math.min(1,elapsed/seconds));
+      ctx.fillStyle="#050914";ctx.fillRect(0,0,W,H);
+      const shotProgress=progress*4,shot=Math.min(3,Math.floor(shotProgress)),local=shotProgress-shot;
+      drawShot(progress);
+      if(local>.84&&shot<3){ctx.save();ctx.globalAlpha=(local-.84)/.16;drawShot(Math.min(.999,(shot+1)/4+.001));ctx.restore()}
+      const shade=ctx.createLinearGradient(0,0,0,H);shade.addColorStop(0,"rgba(3,8,18,.22)");shade.addColorStop(.5,"rgba(3,8,18,0)");shade.addColorStop(1,"rgba(3,8,18,.35)");ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+      for(let i=0;i<54;i++){const x=(i*173+elapsed*(12+i%7)*3)%(W+20)-10,y=(i*317+Math.sin(elapsed*.7+i)*24)%(H+20)-10;ctx.globalAlpha=.12+.2*Math.abs(Math.sin(elapsed*.8+i));ctx.fillStyle=i%2?"#a9e8ff":"#c7a7ff";ctx.beginPath();ctx.arc(x,y,i%3+1,0,Math.PI*2);ctx.fill()}
+      ctx.globalAlpha=1;
+      const glow=ctx.createRadialGradient(W*(.2+.6*progress),H*.3,8,W*.5,H*.5,H*.7);glow.addColorStop(0,"rgba(85,190,255,.12)");glow.addColorStop(1,"rgba(85,190,255,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+    }
+    const types=["video/mp4;codecs=avc1.42E01E","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"],mime=types.find(type=>MediaRecorder.isTypeSupported(type))||"";
+    stream=canvas.captureStream(30);
+    const recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:8000000}:undefined),chunks=[];
+    recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data)};
+    notice.textContent="AI rasm asosida 4 kadrli kamera harakati va motion effektlar render qilinmoqda…";
+    const blob=await new Promise((resolve,reject)=>{
+      recorder.onerror=()=>reject(Error("Motion video eksportida xatolik yuz berdi."));
+      recorder.onstop=()=>resolve(new Blob(chunks,{type:recorder.mimeType||"video/webm"}));
+      const startedAt=performance.now();recorder.start(200);
+      function frame(now){const elapsed=(now-startedAt)/1000;drawFrame(Math.min(seconds,elapsed));notice.textContent="Motion video tayyorlanmoqda: "+Math.min(100,Math.round(elapsed/seconds*100))+"%";if(elapsed<seconds)requestAnimationFrame(frame);else recorder.stop()}
+      requestAnimationFrame(frame);
+    });
+    stream.getTracks().forEach(track=>track.stop());stream=null;
+    if(blob.size<10000)throw Error("Video fayli juda kichik qaytdi.");
+    const url=URL.createObjectURL(blob),video=document.createElement("video");video.src=url;video.controls=true;video.playsInline=true;video.style.width="100%";video.style.maxWidth="420px";video.style.borderRadius="12px";video.style.display="block";video.style.marginTop="10px";
+    const link=document.createElement("a");link.href=url;link.download="agentlar-ofisi-motion."+(blob.type.includes("mp4")?"mp4":"webm");link.textContent="Motion videoni saqlash ("+(blob.type.includes("mp4")?"MP4":"WebM")+")";link.style.display="block";link.style.marginTop="8px";link.style.color="var(--accent,#8ab4ff)";
+    notice.textContent="Motion video tayyor: AI sahna rasmi, 4 xil kamera kadri va harakat effektlari. Bu generativ AI footage emas, AI rasm asosidagi motion dizayn.";
+    container.append(video,link);
+  }catch(error){notice.textContent="Motion video yaratilmadi: "+error.message}
+  finally{if(stream)stream.getTracks().forEach(track=>track.stop())}
+}
+
+function addExternalMediaHelp(kind,prompt){const el=document.createElement("div");el.className="message bot";const sender=document.createElement("div");sender.className="sender";sender.textContent=kind==="image"?"AI RASM":kind==="motion"?"AI MOTION VIDEO":"AI VIDEO";const body=document.createElement("div");body.textContent=kind==="image"?"So‘rovingiz bo‘yicha rasm tayyorlanmoqda.":kind==="motion"?"AI sahna rasmi asosida motion video tayyorlanmoqda.":"Video so‘rovingiz agentlar tomonidan tahlil qilinib, yaratilmoqda.";el.append(sender,body);if(kind==="motion"){const notice=document.createElement("div");notice.textContent="AI rasm va motion effektlar. Prompt hamjamiyat serveriga yuboriladi; anonim matnli promptlar LAION bilan ulashilishi mumkin.";el.append(notice);messages.appendChild(el);el.scrollIntoView({behavior:"smooth",block:"end"});generateChatMotionVideo(prompt,notice,el);return}if(kind==="image"){const notice=document.createElement("div");notice.textContent="Bepul AI rasm navbatga qo‘yilmoqda. Eslatma: prompt hamjamiyat serveriga yuboriladi; anonim matnli promptlar LAION bilan ulashilishi mumkin.";el.append(notice);(async()=>{try{const r=await fetch("/api/image-generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});const started=await r.json();if(!r.ok)throw Error(started.error||"Rasm yaratilmadi.");for(let i=0;i<455;i++){await new Promise(resolve=>setTimeout(resolve,2000));const check=await fetch("/api/image-jobs/"+encodeURIComponent(started.jobId),{cache:"no-store"});const d=await check.json();if(!check.ok)throw Error(d.error||"Rasm vazifasi topilmadi.");if(d.status==="failed")throw Error(d.error||"Rasm yaratilmadi.");if(d.status==="completed"){const img=document.createElement("img");img.alt="AI yaratgan rasm";img.loading="lazy";img.style.maxWidth="100%";img.style.borderRadius="12px";img.style.display="block";img.style.marginTop="10px";const fileUrl="/api/image-jobs/"+encodeURIComponent(started.jobId)+"/file";img.src=fileUrl;const link=document.createElement("a");link.href=fileUrl;link.target="_blank";link.rel="noopener noreferrer";link.textContent="Rasmni to‘liq ochish / saqlash";link.style.color="var(--accent,#8ab4ff)";link.style.display="block";link.style.marginTop="8px";notice.remove();el.append(img,link);return}notice.textContent=d.progress||"AI rasm tayyorlanmoqda…"}throw Error("Rasm navbati 15 daqiqada tugamadi. Keyinroq qayta urinib ko‘ring.")}catch(err){notice.textContent="Rasm yaratilmadi: "+err.message}})()}else{const notice=document.createElement("div");notice.textContent="AI video so‘rovingiz qabul qilindi…";el.append(notice);generateChatVideo(prompt,notice)}messages.appendChild(el);el.scrollIntoView({behavior:"smooth",block:"end"})}
+function detectMediaIntent(text){const t=text.toLowerCase(),analysis=/tahlil|analiz|ko‘rib chiq|ko'rib chiq|montaj qil|kesib ber|subtitr|matnini chiqar/i.test(t);if(!analysis&&/motion\s*(design|dizayn|video)|motion dizayn|animatsiya|animatsion rolik/i.test(t))return"motion";if(!analysis&&/video|rolik|reels/i.test(t))return"video";const action=/yarat|chiz|generatsiya|tayyorla|qilib ber|yasab ber|animatsiya qil|create|generate|make|render|tayyorlab ber|tashlab ber/i.test(t);if(!action)return null;if(/rasm|surat|poster|afisha|muqova|thumbnail|logo|illyustratsiya|illustration/i.test(t))return"image";return null}
 
 function addEditorLink(autoImported=false){const el=document.createElement("div");el.className="message bot";const label=document.createElement("div");label.className="sender";label.textContent="VIDEO MONTAJ";const local=document.createElement("a");local.href="/motion-studio.html";local.textContent=autoImported?"Motion Studio — yuborgan videongiz avtomatik ochiladi":"Motion Studio — videoni tanlab montaj qiling";local.style.color="var(--accent,#8ab4ff)";local.style.textDecoration="underline";el.append(label,local);messages.appendChild(el);el.scrollIntoView({behavior:"smooth",block:"end"})}
 function addUserMessage(text,files){const el=document.createElement("div");el.className="message user";if(files.length){const grid=document.createElement("div");grid.className="sent-files";files.forEach(f=>{const u=URL.createObjectURL(f);if(f.type.startsWith("image/")){const im=document.createElement("img");im.src=u;im.alt=f.name;grid.appendChild(im)}else{const v=document.createElement("video");v.src=u;v.controls=true;grid.appendChild(v)}});el.appendChild(grid)}if(text){const t=document.createElement("div");t.textContent=text;el.appendChild(t)}messages.appendChild(el);el.scrollIntoView({behavior:"smooth",block:"end"})}
