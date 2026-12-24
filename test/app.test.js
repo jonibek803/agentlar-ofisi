@@ -148,23 +148,17 @@ test("free local motion studio is available without external media API", () => {
 });
 
 
-test("video generation starts independently from agent completion", () => {
-  assert.match(app, /if\(!r\.ok\)throw Error\(started\.error\|\|"Server xatosi"\);if\(mediaIntent\)addExternalMediaHelp\(mediaIntent,message\);const result=await pollJob/);
-  assert.doesNotMatch(app, /addTextMessage\(result\.reply\|\|"Javob olinmadi\.","bot"\);if\(mediaIntent\)addExternalMediaHelp/);
-  assert.match(app, /const model=entry\.id\|\|entry\.name\|\|entry\.model/);
-  assert.match(app, /allowed_durations/);
-  assert.match(app, /tashlab ber/);
+test("media creation bypasses the BOSS text pipeline", () => {
+  assert.match(app, /if\\(mediaIntent\\)\\{notice\\.remove\\(\\);addExternalMediaHelp\\(mediaIntent,message\\);return\\}/);
+  assert.doesNotMatch(app, /addTextMessage\\(result\\.reply\\|\\|"Javob olinmadi\\.",\"bot\"\\);if\\(mediaIntent\\)addExternalMediaHelp/);
 });
 
-
-test("chat creates an exportable motion-video fallback when free AI video is unavailable", () => {
-  assert.match(app, /async function generateFreeMotionVideo/);
-  assert.match(app, /canvas\.captureStream\(30\)/);
-  assert.match(app, /new MediaRecorder/);
-  assert.match(app, /Professional motion-design video render qilinmoqda/);
-  assert.match(app, /Pollinations hisobida bepul video modeli mavjud emas/);
-  assert.match(app, /result\.fallback\?"MOTION VIDEO — TAYYOR"/);
-  assert.match(app, /agentlar-ofisi-video\."/);
+test("real AI video is used only when a free provider model and quota are available", () => {
+  assert.match(app, /async function generateChatVideo/);
+  assert.match(app, /video\\/models\\?free=true/);
+  assert.match(app, /if\\(!list\\.length\\)throw Error/);
+  assert.match(app, /soxta, faqat yozuvlardan iborat video chiqarmadim/);
+  assert.doesNotMatch(app, /generateFreeMotionVideo/);
 });
 
 
