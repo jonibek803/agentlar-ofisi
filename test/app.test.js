@@ -33,7 +33,8 @@ test("API validates task size and limits concurrent jobs", () => {
 });
 
 test("temporary Gemini failures are retried", () => {
-  assert.match(server, /RESOURCE_EXHAUSTED/);
+  assert.match(server, /500\|502\|503\|504/);
+  assert.doesNotMatch(server, /RESOURCE_EXHAUSTED/);
   assert.match(server, /attempt === 2/);
 });
 
