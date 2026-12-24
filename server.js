@@ -174,7 +174,8 @@ ${useSearch ? "Google Search orqali internetdan dolzarb ma'lumot izla. Muhim fak
       return { text: response.text || "Javob olinmadi.", sources };
     } catch (error) {
       const detail = String(error?.message || error);
-      const temporary = /429|500|502|503|504|RESOURCE_EXHAUSTED|UNAVAILABLE|overload|temporar|rate.?limit/i.test(detail);
+      const temporary = /500|502|503|504|UNAVAILABLE|overload|temporar/i.test(detail);
+      // 429 kvota tugaganini bildiradi; qayta urinish kvotani tiklamaydi.
       if (!temporary || attempt === 2) throw error;
       const delay = 2000 * (attempt + 1);
       console.warn(`Gemini vaqtinchalik xatosi. ${delay}ms dan keyin qayta uriniladi.`);
@@ -186,30 +187,26 @@ ${useSearch ? "Google Search orqali internetdan dolzarb ma'lumot izla. Muhim fak
 }
 
 async function runTeam(message, onProgress = () => {}) {
-  const steps = [];
-  let context = `Foydalanuvchi vazifasi: ${message}`;
+  // Bitta topshiriq uchun bitta Gemini so'rovi: API kvotasini tejaydi.
+  await onProgress({ current: 1, total: 1, agent: agents[0] });
+  const task = `Foydalanuvchi vazifasi: ${message}
 
-  for (let i = 1; i < agents.length; i++) {
-    const isResearch = agents[i].startsWith("Tadqiqot agenti");
-    const isDeveloper = agents[i].startsWith("Dasturchi agent");
-    const output = await ask(agents[i], `${context}
+Quyidagi mutaxassis rollarini bitta javob ichida qo'lla:
+1. Reja agenti: vazifani bosqichlarga ajrat.
+2. Tadqiqot agenti: mavjud bilimlaring asosida bahola; internetdan qidirdim deb da'vo qilma.
+3. Tahlilchi: xavf, xato va mantiqiy kamchiliklarni aniqlagin.
+4. Dasturchi: kerak bo'lsa texnik yechim yoki kod taklif qil.
+5. Dizayner: kerak bo'lsa interfeys/vizual yechim taklif qil.
+6. Marketing: kerak bo'lsa auditoriya va targ'ibot tomonini ko'rib chiq.
+7. Ijro agenti: bajariladigan aniq amallarni yoz.
+8. Loyiha menejeri: ustuvorlik va yakuniy nazoratni qil.
 
-Oldingi agentlar natijalarini hisobga ol. O‘z roling doirasida aniq, amaliy natija ber.
-${isResearch ? "Internetdan Google Search orqali izlanish olib bor, topilgan manbalarni keltir." : "Tadqiqot agenti topgan manbalarga tayangan holda ishlagin."}`, isResearch, isDeveloper);
-    steps.push({ agent: agents[i], result: output.text, sources: output.sources });
-    await onProgress({ current: i, total: agents.length - 1, agent: agents[i] });
-    context += `\n\n${agents[i]} natijasi:\n${output.text}`;
-  }
-
-  const finalOutput = await ask(agents[0], `Foydalanuvchi vazifasi: ${message}
-
-Agentlar natijalari:
-${context}
-
-Barcha natijalarni birlashtir. Bajarilgan va faqat tavsiya qilingan ishlarni alohida ko‘rsat. Internetdan foydalanilgan bo‘lsa, manbalar ro‘yxati borligini ayt. Haqiqatda bajarilmagan ishni bajarildi deb yozma.`);
-  steps.unshift({ agent: agents[0], result: finalOutput.text, sources: [] });
-  const sources = [...new Map(steps.flatMap(step => step.sources || []).map(source => [source.url, source])).values()];
-  return { reply: finalOutput.text, steps, sources };
+Natijani o'zbek tilida bitta yaxlit, amaliy hisobot shaklida ber.
+Haqiqatan bajarilmagan tashqi amalni bajarildi deb ko'rsatma.`;
+  const output = await ask(agents[0], task);
+  const steps = [{ agent: agents[0], result: output.text, sources: output.sources }];
+  await onProgress({ current: 1, total: 1, agent: agents[0] });
+  return { reply: output.text, steps, sources: output.sources || [] };
 }
 
 const server = http.createServer(async (req, res) => {
