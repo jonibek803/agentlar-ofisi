@@ -24,6 +24,10 @@ test("agent tasks run as background jobs with status polling", () => {
 test("long-running tasks report progress", () => {
   assert.match(server, /onProgress\(\{ current: 1, total, agent: "Reja agenti"/);
   assert.match(server, /const specialists = \[/);
+  assert.match(server, /function taskNeedsCreative/);
+  assert.match(server, /function taskNeedsMarketing/);
+  assert.match(server, /name: "Loyiha menejeri"/);
+  assert.match(server, /specialist\.attachments \|\| \[\]/);
   assert.match(server, /BOSS — yakuniy nazorat/);
   assert.match(app, /d\.progress\.current/);
 });
