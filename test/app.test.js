@@ -144,3 +144,14 @@ test("video generation starts independently from agent completion", () => {
   assert.match(app, /allowed_durations/);
   assert.match(app, /tashlab ber/);
 });
+
+
+test("chat creates an exportable motion-video fallback when free AI video is unavailable", () => {
+  assert.match(app, /async function generateFreeMotionVideo/);
+  assert.match(app, /canvas\.captureStream\(24\)/);
+  assert.match(app, /new MediaRecorder/);
+  assert.match(app, /Bepul motion-video tayyorlanmoqda/);
+  assert.match(app, /Pollinations hisobida bepul video modeli mavjud emas/);
+  assert.match(app, /result\.fallback\?"MOTION VIDEO — TAYYOR"/);
+  assert.match(app, /agentlar-ofisi-video\."/);
+});
