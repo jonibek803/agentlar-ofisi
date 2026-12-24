@@ -83,4 +83,10 @@ test("media chat accepts image and video attachments for Gemini analysis", () =>
   assert.match(server, /totalBytes > 16 \* 1024 \* 1024/);
 });
 
-test("larger media uploads are configured", () => { assert.match(server, /60 \\* 1024 \\* 1024/); assert.match(server, /20 \\* 1024 \\* 1024/); assert.match(server, /40 \\* 1024 \\* 1024/); assert.match(app, /MAX_FILE=20\\*1024\\*1024/); assert.match(html, /har biri 20 MB, jami 40 MB gacha/); });
+test("larger media uploads are configured", () => {
+  assert.ok(server.includes("60 * 1024 * 1024"));
+  assert.ok(server.includes("20 * 1024 * 1024"));
+  assert.ok(server.includes("40 * 1024 * 1024"));
+  assert.ok(app.includes("MAX_FILE=20*1024*1024"));
+  assert.ok(html.includes("har biri 20 MB, jami 40 MB gacha"));
+});
