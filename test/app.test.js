@@ -108,8 +108,10 @@ test("free AI image generation uses the community image queue and returns a real
   assert.match(server, /https:\/\/aihorde\.net\/api\/v2\/generate\/async/);
   assert.match(server, /api\/v2\/generate\/check/);
   assert.match(server, /api\/v2\/generate\/status/);
-  assert.match(server, /apikey": "0000000000"/);\n  assert.match(server, /image-jobs/);
+  assert.match(server, /apikey": "0000000000"/);
+  assert.match(server, /image-jobs/);
   assert.match(app, /fetch\("\/api\/image-generate"/);
+  assert.match(app, /api\/image-jobs/);
   assert.doesNotMatch(app, /image\.pollinations\.ai\/prompt/);
 });
 
