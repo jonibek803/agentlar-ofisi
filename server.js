@@ -206,7 +206,8 @@ Quyidagi mutaxassis rollarini bitta javob ichida qo'lla:
 
 Natijani o'zbek tilida bitta yaxlit, amaliy hisobot shaklida ber.
 Haqiqatan bajarilmagan tashqi amalni bajarildi deb ko'rsatma.`;
-  const mediaNote = attachments.length ? `\n\nFoydalanuvchi ${attachments.length} ta media fayl biriktirdi. Ularni ko'rib chiq. Rasm/video mazmunini tavsifla, montaj yoki motion dizayn uchun aniq kadrma-kadr taklif ber. Faylni o'zgartirdim yoki yangi media yaratdim deb aytma — faqat tahlil va bajarish rejasini ber.` : "";\n  const output = await ask(agents[0], task + mediaNote, false, false, attachments);
+  const mediaNote = attachments.length ? `\n\nFoydalanuvchi ${attachments.length} ta media fayl biriktirdi. Ularni ko'rib chiq. Rasm/video mazmunini tavsifla, montaj yoki motion dizayn uchun aniq kadrma-kadr taklif ber. Faylni o'zgartirdim yoki yangi media yaratdim deb aytma — faqat tahlil va bajarish rejasini ber.` : "";
+  const output = await ask(agents[0], task + mediaNote, false, false, attachments);
   const steps = [{ agent: agents[0], result: output.text, sources: output.sources }];
   await onProgress({ current: 1, total: 1, agent: agents[0] });
   return { reply: output.text, steps, sources: output.sources || [] };
