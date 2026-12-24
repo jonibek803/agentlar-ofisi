@@ -196,38 +196,64 @@ function taskNeedsWeb(message) {
 function taskNeedsCode(message) {
   return /kod|dastur|sayt|ilova|server|api|debug|xato|funksiya|javascript|python|html|css|sql|github|supabase|render/i.test(message);
 }
+function taskNeedsCreative(message) {
+  return /rasm|surat|video|rolik|reels|motion|animats|dizayn|design|logo|banner|poster|afisha|montaj|edit/i.test(message);
+}
+function taskNeedsMarketing(message) {
+  return /instagram|smm|marketing|target|reklama|brend|kontent|auditoriya|followers|obunachi|sotuv/i.test(message);
+}
+
 async function runTeam(message, onProgress = () => {}, attachments = []) {
   const steps = [];
-  const total = 5;
   const needsWeb = taskNeedsWeb(message);
   const needsCode = taskNeedsCode(message);
+  const needsCreative = taskNeedsCreative(message);
+  const needsMarketing = taskNeedsMarketing(message);
   const mediaNote = attachments.length
     ? `\nFoydalanuvchi ${attachments.length} ta rasm/video biriktirdi. Fayllarni ko'rib, aniq dalillarga tayangan holda tahlil qil. Video bo'lsa kadrlar ketma-ketligi, kamera harakati, montaj ritmi, rang, yorug'lik, kompozitsiya, transition, text animation, SFX va musiqa yo'nalishini ko'rib chiq. Rasm bo'lsa kompozitsiya, sifat, rang va tahrir bo'yicha fikr bildir. Faylni o'zgartirdim yoki yangi media yaratdim deb da'vo qilma.`
     : "";
   const context = `Foydalanuvchining asl topshirig'i: ${message}${mediaNote}\n\nTopshiriqni mustaqil tushun. Keraksiz savol bilan ishni to'xtatma; yetishmayotgan mayda tafsilotlarda oqilona taxmin qil va taxminni ochiq ayt. Bajarilmagan ishni bajarildi deb ko'rsatma.`;
 
-  await onProgress({ current: 1, total, agent: "Reja agenti", detail: "Vazifa tushunilib, ish rejasi tuzilmoqda" });
-  const plan = await ask("Reja agenti", context + "\n\nVazifani 3-6 aniq bosqichga ajrat. Maqsad, kerakli natija, cheklovlar va tekshiruv mezonlarini yoz. Hozircha yakuniy javob bermagin.", false, false, attachments);
+  await onProgress({ current: 1, total: 6, agent: "Reja agenti", detail: "Vazifa tushunilib, ish rejasi tuzilmoqda" });
+  const plan = await ask("Reja agenti", context + "\n\nVazifani 3-6 aniq bosqichga ajrat. Maqsad, kerakli natija, cheklovlar va tekshiruv mezonlarini yoz. Hozircha yakuniy javob bermagin.", false, false, []);
   steps.push({ agent: "Reja agenti", result: plan.text, sources: plan.sources || [] });
 
   const specialists = [
-    { name: "Tadqiqot agenti", instruction: "Kerakli faktlar, dalillar va variantlarni o'rgan. Agar internet qidiruvi yoqilgan bo'lsa, manbalarni tekshir; yoqilmagan bo'lsa, dolzarb faktlarni taxmin qilma." },
-    { name: "Tahlilchi agent", instruction: "Reja va topshiriqni tanqidiy tekshir. Mantiqiy xatolar, xavflar, noma'lum jihatlar, sifat mezonlari va eng yaxshi yechimni aniqlagin." },
-    { name: needsCode ? "Dasturchi agent" : "Ijro va kreativ agent", instruction: needsCode ? "Texnik yechimni ishlab chiq. Kod kerak bo'lsa to'liq, ishlatishga tayyor va xavfsiz kod yoz; mavjud loyiha kontekstiga zid taxmin qilma." : "Topshiriq uchun amaliy natija, kreativ yechim, kontent yoki bajarish materialini tayyorla. Kerak bo'lsa aniq misollar va tayyor matnlar ber." }
+    { name: "Tadqiqot agenti", instruction: "Kerakli faktlar, dalillar va variantlarni o'rgan. Faqat zarur bo'lsa internetdan izla; manbalarni tekshir va taxminni fakt sifatida yozma.", search: needsWeb },
+    { name: "Tahlilchi agent", instruction: "Reja va biriktirilgan media materiallarini tanqidiy tekshir. Mantiqiy xatolar, xavflar, noma'lum jihatlar va sifat mezonlarini aniqlagin.", attachments },
+    ...(needsCode
+      ? [{ name: "Dasturchi agent", instruction: "Texnik yechimni ishlab chiq. Kod kerak bo'lsa to'liq, ishlatishga tayyor va xavfsiz kod yoz; mavjud loyiha kontekstiga zid taxmin qilma.", code: true }]
+      : needsCreative
+        ? [{ name: "Dizayner agenti", instruction: "Professional vizual konsepsiya, kompozitsiya, rang, tipografiya, kadrlar, harakat va yakuniy media sifati bo'yicha aniq yechim ishlab chiq." }]
+        : needsMarketing
+          ? [{ name: "Marketing agenti", instruction: "Auditoriya, pozitsiyalash, taklif, kanal va natija ko'rsatkichlariga asoslangan marketing yechimini ishlab chiq." }]
+          : [{ name: "Ijro agenti", instruction: "Topshiriq uchun amaliy natija, bajarish materiallari va aniq keyingi ishlarni tayyorla." }]),
+    ...(needsCreative && needsMarketing ? [{ name: "Marketing agenti", instruction: "Auditoriya, platforma, kontent tarqatish va natija ko'rsatkichlari bo'yicha marketing rejasini ishlab chiq." }] : []),
+    { name: "Loyiha menejeri", instruction: "Oldingi agentlar natijalarini ko'rib chiq. To'liqlik, muddat, ustuvorlik, xavf va yakuniy tekshiruvni bahola. Yetishmayotgan muhim ishni ko'rsat." }
   ];
+  const total = specialists.length + 2;
   const outputs = [];
   for (let i = 0; i < specialists.length; i++) {
     const specialist = specialists[i];
-    await onProgress({ current: i + 2, total, agent: specialist.name, detail: specialist.name + " mustaqil ishlayapti" });
-    const result = await ask(specialist.name, context + "\n\nBOSS tuzgan reja:\n" + plan.text + "\n\nSening alohida vazifang: " + specialist.instruction + "\nFaqat o'z yo'nalishing bo'yicha puxta natija tayyorla.", specialist.name === "Tadqiqot agenti" && needsWeb, needsCode && specialist.name === "Dasturchi agent", attachments);
+    await onProgress({ current: i + 2, total, agent: specialist.name, detail: specialist.name + " ishlayapti" });
+    const prior = outputs.length
+      ? "\n\nOLDINGI AGENTLAR NATIJALARI:\n" + outputs.map(x => "### " + x.agent + "\n" + x.result).join("\n\n")
+      : "";
+    const result = await ask(
+      specialist.name,
+      context + "\n\nBOSS tuzgan reja:\n" + plan.text + prior + "\n\nSening alohida vazifang: " + specialist.instruction + "\nFaqat o'z yo'nalishing bo'yicha puxta natija tayyorla.",
+      !!specialist.search,
+      !!specialist.code,
+      specialist.attachments || []
+    );
     outputs.push({ agent: specialist.name, result: result.text, sources: result.sources || [] });
     steps.push(outputs[outputs.length - 1]);
   }
 
-  await onProgress({ current: 5, total, agent: "BOSS — yakuniy nazorat", detail: "Agentlar natijalari solishtirilib, yakuniy javob tayyorlanmoqda" });
+  await onProgress({ current: total, total, agent: "BOSS — yakuniy nazorat", detail: "Barcha agentlar natijalari tekshirilib, yakuniy javob tayyorlanmoqda" });
   const synthesis = await ask("BOSS — bosh direktor va sifat nazoratchisi",
     context + "\n\nISH REJASI:\n" + plan.text + "\n\nMUTAXASSISLAR NATIJALARI:\n" + outputs.map(x => "### " + x.agent + "\n" + x.result).join("\n\n") +
-    "\n\nBarcha natijalarni solishtir, qarama-qarshiliklarni hal qil va foydalanuvchiga bitta yaxlit, aniq, amaliy javob ber. Vazifa matn, reja yoki kontent so'rasa, tayyor variantni ber. Texnik topshiriq bo'lsa, bajarish uchun kerakli kod/ko'rsatmalarni to'liq ber. Tashqi amal yoki media generatsiyasi haqiqatda bajarilmagan bo'lsa, buni ochiq ayt. Keraksiz agent ichki jarayonlarini ko'rsatma.",
+    "\n\nBarcha natijalarni solishtir, qarama-qarshiliklarni hal qil va foydalanuvchiga bitta yaxlit, aniq, amaliy javob ber. Loyiha menejeri topgan kamchiliklarni yakuniy javobda tuzat. Vazifa matn, reja yoki kontent so'rasa, tayyor variantni ber. Texnik topshiriq bo'lsa, bajarish uchun kerakli kod/ko'rsatmalarni to'liq ber. Tashqi amal yoki media generatsiyasi haqiqatda bajarilmagan bo'lsa, buni ochiq ayt. Keraksiz agent ichki jarayonlarini ko'rsatma.",
     false, false, []);
   steps.push({ agent: "BOSS — yakuniy nazorat", result: synthesis.text, sources: synthesis.sources || [] });
   const sources = [...steps.flatMap(x => x.sources || [])].filter((x, i, a) => a.findIndex(y => y.url === x.url) === i);
