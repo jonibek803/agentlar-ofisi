@@ -80,7 +80,7 @@ test("media chat accepts image and video attachments for Gemini analysis", () =>
   assert.match(app, /fileToBase64|toBase64/);
   assert.match(server, /inlineData: \{ mimeType: file\.mimeType, data: file\.data \}/);
   assert.match(server, /rawAttachments\.length > 4/);
-  assert.match(server, /totalBytes > 16 \* 1024 \* 1024/);
+  assert.match(server, /totalBytes > 40 \* 1024 \* 1024/);
 });
 
 test("larger media uploads are configured", () => {
