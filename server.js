@@ -142,8 +142,18 @@ const server = http.createServer(async (req, res) => {
         if (!message) throw new Error("Vazifa yozilmagan");
         if (message.length > 6000) throw new Error("Vazifa 6000 belgidan oshmasligi kerak.");
 
+        const now = Date.now();
+        for (const [id, job] of jobs) {
+          if (now - job.createdAt > 60 * 60 * 1000) jobs.delete(id);
+        }
+        const activeJobs = [...jobs.values()].filter(job => job.status === "running").length;
+        if (activeJobs >= 2) {
+          res.writeHead(429, { "Content-Type": "application/json; charset=utf-8" });
+          return res.end(JSON.stringify({ error: "Hozir ikkita vazifa bajarilmoqda. Bittasi tugagach qayta urinib ko‘ring." }));
+        }
+
         const jobId = randomUUID();
-        jobs.set(jobId, { status: "running", createdAt: Date.now() });
+        jobs.set(jobId, { status: "running", createdAt: now });
         res.writeHead(202, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ jobId, status: "running" }));
 
