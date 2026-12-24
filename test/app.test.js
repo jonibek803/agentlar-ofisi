@@ -106,5 +106,5 @@ test("free local motion studio is available without external media API", () => {
   assert.match(motion, /canvas\.toBlob/);
   assert.match(motion, /canvas\.captureStream\(30\)/);
   assert.match(motion, /new MediaRecorder/);
-  assert.match(motion, /agentlar-ofisi-motion\.webm/);
+  assert.match(motion, /agentlar-ofisi-motion\./);\n  assert.match(studio, /id="sourceVideo"/);\n  assert.match(studio, /id="trimStart"/);\n  assert.match(studio, /id="speed"/);\n  assert.match(studio, /id="videoCaption"/);\n  assert.match(studio, /Montajni eksport/);\n  assert.match(motion, /getVideoStream/);\n  assert.match(motion, /playbackRate=speed/);
 });
