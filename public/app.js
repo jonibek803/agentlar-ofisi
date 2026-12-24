@@ -124,8 +124,8 @@ form.addEventListener("submit", async (event) => {
         break;
       }
       if (state.status === "failed") throw new Error(state.error || "Agentlar vazifani bajara olmadi.");
-      if (attempt % 5 === 4) {
-        notice.textContent = "Agentlar ishlayapti… Jarayon davom etmoqda, sahifani yopmang.";
+      if (state.progress) {
+        notice.textContent = state.progress.agent + " ishlayapti… (" + state.progress.current + "/" + state.progress.total + "). Sahifani yopmang.";
       }
     }
     if (!data) throw new Error("Vazifa 15 daqiqada yakunlanmadi. Keyinroq qayta urinib ko‘ring.");
