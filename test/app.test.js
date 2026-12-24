@@ -92,8 +92,9 @@ test("larger media uploads are configured", () => {
   assert.ok(html.includes("har biri 20 MB, jami 40 MB gacha"));
   assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
   assert.match(app, /https:\/\/image\.pollinations\.ai\/prompt/);
-  assert.match(app, /Motion Studio’da AI video yaratish/);
-  assert.match(app, /detectMediaIntent/);\n  assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
+  assert.match(app, /gen\.pollinations\.ai\/video/);\n  assert.match(app, /enter\.pollinations\.ai\/authorize/);\n  assert.match(app, /budget:"0"/);
+  assert.match(app, /detectMediaIntent/);
+  assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
 });
 
 test("free local motion studio is available without external media API", () => {
