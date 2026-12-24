@@ -10,6 +10,9 @@ const PORT = process.env.PORT || 3000;
 const KEY = process.env.GEMINI_API_KEY;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const SESSION_SECRET = process.env.SESSION_SECRET || ADMIN_PASSWORD;
+const SUPABASE_URL = (process.env.SUPABASE_URL || "").replace(/\\/+$/, "");
+const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+const HAS_SUPABASE = !!(SUPABASE_URL && SUPABASE_SERVICE_ROLE_KEY);
 const MODEL = "gemini-3.5-flash-lite";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
@@ -68,6 +71,61 @@ function readJson(req, limit = 20000) {
 }
 
 const jobs = new Map();
+
+async function supabaseRequest(resource, options = {}) {
+  const response = await fetch(SUPABASE_URL + "/rest/v1/" + resource, {
+    ...options,
+    headers: {
+      apikey: SUPABASE_SERVICE_ROLE_KEY,
+      Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY,
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+  if (!response.ok) {
+    const detail = await response.text();
+    throw new Error("Supabase saqlash xatosi (" + response.status + "): " + detail.slice(0, 300));
+  }
+  if (response.status === 204) return null;
+  const text = await response.text();
+  return text ? JSON.parse(text) : null;
+}
+
+async function saveJob(jobId, job) {
+  jobs.set(jobId, job);
+  if (!HAS_SUPABASE) return;
+  const row = {
+    id: jobId,
+    status: job.status,
+    progress: job.progress || null,
+    result: job.result || null,
+    error: job.error || null,
+    created_at: new Date(job.createdAt || Date.now()).toISOString(),
+    updated_at: new Date().toISOString()
+  };
+  await supabaseRequest("agent_jobs?on_conflict=id", {
+    method: "POST",
+    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
+    body: JSON.stringify(row)
+  });
+}
+
+async function loadJob(jobId) {
+  if (jobs.has(jobId)) return jobs.get(jobId);
+  if (!HAS_SUPABASE) return null;
+  const rows = await supabaseRequest("agent_jobs?id=eq." + encodeURIComponent(jobId) + "&select=*");
+  if (!Array.isArray(rows) || !rows.length) return null;
+  const row = rows[0];
+  const job = {
+    status: row.status,
+    progress: row.progress,
+    result: row.result,
+    error: row.error,
+    createdAt: Date.parse(row.created_at) || Date.now()
+  };
+  jobs.set(jobId, job);
+  return job;
+}
 
 const agents = [
   "BOSS — vazifani boshqarish va yakuniy nazorat",
@@ -131,7 +189,7 @@ async function runTeam(message, onProgress = () => {}) {
 Oldingi agentlar natijalarini hisobga ol. O‘z roling doirasida aniq, amaliy natija ber.
 ${isResearch ? "Internetdan Google Search orqali izlanish olib bor, topilgan manbalarni keltir." : "Tadqiqot agenti topgan manbalarga tayangan holda ishlagin."}`, isResearch, isDeveloper);
     steps.push({ agent: agents[i], result: output.text, sources: output.sources });
-    onProgress({ current: i, total: agents.length - 1, agent: agents[i] });
+    await onProgress({ current: i, total: agents.length - 1, agent: agents[i] });
     context += `\n\n${agents[i]} natijasi:\n${output.text}`;
   }
 
@@ -200,6 +258,7 @@ const server = http.createServer(async (req, res) => {
       status: "online",
       ai: !!KEY,
       loginConfigured: !!ADMIN_PASSWORD,
+      persistence: HAS_SUPABASE,
       agents: agents.length
     }));
   }
@@ -252,18 +311,31 @@ const server = http.createServer(async (req, res) => {
         }
 
         const jobId = randomUUID();
-        jobs.set(jobId, { status: "running", progress: { current: 0, total: agents.length - 1, agent: "Reja agenti" }, createdAt: now });
+        const initialJob = { status: "running", progress: { current: 0, total: agents.length - 1, agent: "Reja agenti" }, createdAt: now };
+        try {
+          await saveJob(jobId, initialJob);
+        } catch (error) {
+          jobs.delete(jobId);
+          res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+          return res.end(JSON.stringify({ error: "Vazifani bazaga saqlab bo‘lmadi. Supabase sozlamalarini tekshiring: " + error.message }));
+        }
         res.writeHead(202, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ jobId, status: "running" }));
 
-        runTeam(message, progress => {
+        runTeam(message, async progress => {
           const current = jobs.get(jobId);
           if (current?.status === "running") {
-            jobs.set(jobId, { ...current, progress });
+            await saveJob(jobId, { ...current, progress });
           }
         })
-          .then(result => jobs.set(jobId, { status: "completed", result, createdAt: Date.now() }))
-          .catch(error => jobs.set(jobId, { status: "failed", error: error.message || "Noma’lum xatolik", createdAt: Date.now() }));
+          .then(async result => {
+            await saveJob(jobId, { status: "completed", result, createdAt: Date.now() });
+          })
+          .catch(async error => {
+            const failed = { status: "failed", error: error.message || "Noma’lum xatolik", createdAt: Date.now() };
+            try { await saveJob(jobId, failed); }
+            catch (saveError) { console.error("Vazifa xatosini Supabase’ga saqlab bo‘lmadi:", saveError.message); }
+          });
       } catch (error) {
         res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ error: error.message }));
@@ -274,7 +346,12 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname.startsWith("/api/jobs/") && req.method === "GET") {
     const jobId = url.pathname.slice("/api/jobs/".length);
-    const job = jobs.get(jobId);
+    let job;
+    try { job = await loadJob(jobId); }
+    catch (error) {
+      res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ error: "Vazifa holatini bazadan olishda xatolik: " + error.message }));
+    }
     res.writeHead(job ? 200 : 404, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
     return res.end(JSON.stringify(job || { error: "Vazifa topilmadi yoki server qayta ishga tushgan." }));
   }
