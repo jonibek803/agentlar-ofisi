@@ -348,7 +348,7 @@ const server = http.createServer(async (req, res) => {
             prompt: optimized.text.trim(),
             params: { n: 1, width: 768, height: 1344, steps: 24, cfg_scale: 7.5, sampler_name: "k_euler", karras: true },
             nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true,
-            models: ["stable_diffusion"], dry_run: false
+            allow_downgrade: true, dry_run: false
           }),
           signal: AbortSignal.timeout(20000)
         });
