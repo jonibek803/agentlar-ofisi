@@ -23,7 +23,8 @@ test("agent tasks run as background jobs with status polling", () => {
 
 test("long-running tasks report progress", () => {
   assert.match(server, /onProgress\(\{ current: 1, total, agent: "Reja agenti"/);
-  assert.match(server, /const specialists = \[/);\n  assert.match(server, /BOSS — yakuniy nazorat/);
+  assert.match(server, /const specialists = \[/);
+  assert.match(server, /BOSS — yakuniy nazorat/);
   assert.match(app, /d\.progress\.current/);
 });
 
@@ -92,7 +93,9 @@ test("larger media uploads are configured", () => {
   assert.ok(html.includes("har biri 20 MB, jami 40 MB gacha"));
   assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
   assert.match(app, /https:\/\/image\.pollinations\.ai\/prompt/);
-  assert.match(app, /gen\.pollinations\.ai\/video/);\n  assert.match(app, /enter\.pollinations\.ai\/authorize/);\n  assert.match(app, /budget:"0"/);
+  assert.match(app, /gen\.pollinations\.ai\/video/);
+  assert.match(app, /enter\.pollinations\.ai\/authorize/);
+  assert.match(app, /budget:"0"/);
   assert.match(app, /detectMediaIntent/);
   assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
 });
