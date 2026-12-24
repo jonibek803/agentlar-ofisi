@@ -14,7 +14,7 @@ test("server exposes nine specialist roles including BOSS", () => {
 });
 
 test("agent tasks run as background jobs with status polling", () => {
-  assert.match(server, /runTeam\(message, progress/);
+  assert.match(server, /runTeam\(message, async progress/);
   assert.match(server, /url\.pathname\.startsWith\("\/api\/jobs\/"\)/);
   assert.match(app, /\/api\/jobs\//);
   assert.match(app, /state\.status === "completed"/);
