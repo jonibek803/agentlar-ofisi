@@ -64,7 +64,8 @@ function roundedRect(ctx,x,y,w,h,r){
   const q=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+q,y);ctx.arcTo(x+w,y,x+w,y+h,q);ctx.arcTo(x+w,y+h,x,y+h,q);ctx.arcTo(x,y+h,x,y,q);ctx.arcTo(x,y,x+w,y,q);ctx.closePath();
 }
 function drawGlow(ctx,x,y,r,color,alpha=1){
-  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,color.replace("ALPHA",String(.24*alpha)));g.addColorStop(1,color.replace("ALPHA","0"));ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+  const hex=color.replace("#","").slice(0,6),n=parseInt(hex,16),rr=(n>>16)&255,gg=(n>>8)&255,bb=n&255;
+  const g=ctx.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,"rgba("+rr+","+gg+","+bb+","+(.24*alpha)+")");g.addColorStop(1,"rgba("+rr+","+gg+","+bb+",0)");ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
 }
 async function generateFreeMotionVideo(prompt,notice){
   if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Bu brauzer video eksportini qo‘llamaydi. Safari yoki Chrome’ni yangilang.");
