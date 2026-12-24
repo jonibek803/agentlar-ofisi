@@ -337,15 +337,21 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(202, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
       res.end(JSON.stringify({ jobId: id, status: "running" }));
       (async () => {
-        const optimized = await ask("Professional AI Image Director",
-          "Turn this Uzbek user brief into one precise English text-to-image prompt. Preserve the requested subject, identity, objects, setting, brand details and intended style. Do not turn the prompt into visible text. Choose a strong composition, lighting, camera/lens, materials, color grade and professional art direction. For a vertical social image use a 9:16 portrait composition. Add a concise negative prompt after ### to avoid artifacts, extra fingers, warped text/logos, duplicate subjects and low quality. Return only the prompt.\n\nUSER BRIEF:\n" + brief,
-          false, false, []);
+        let imagePrompt = brief;
+        try {
+          const optimized = await ask("Professional AI Image Director",
+            "Turn this Uzbek user brief into one precise English text-to-image prompt. Preserve the requested subject, identity, objects, setting, brand details and intended style. Do not turn the prompt into visible text. Choose a strong composition, lighting, camera/lens, materials, color grade and professional art direction. For a vertical social image use a 9:16 portrait composition. Add a concise negative prompt after ### to avoid artifacts, extra fingers, warped text/logos, duplicate subjects and low quality. Return only the prompt.\n\nUSER BRIEF:\n" + brief,
+            false, false, []);
+          if (optimized.text?.trim()) imagePrompt = optimized.text.trim();
+        } catch (error) {
+          console.warn("AI rasm prompt optimizatsiyasi o‘tkazib yuborildi:", error.message);
+        }
         const headers = { "apikey": "0000000000", "Client-Agent": "agentlar-ofisi:1.0:anonymous", "User-Agent": "agentlar-ofisi/1.0" };
         const response = await fetch("https://aihorde.net/api/v2/generate/async", {
           method: "POST",
           headers: { ...headers, "Content-Type": "application/json" },
           body: JSON.stringify({
-            prompt: optimized.text.trim(),
+            prompt: imagePrompt,
             params: { n: 1, width: 768, height: 1344, steps: 24, cfg_scale: 7.5, sampler_name: "k_euler", karras: true },
             nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true,
             allow_downgrade: true, dry_run: false
