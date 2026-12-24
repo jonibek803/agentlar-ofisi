@@ -63,7 +63,7 @@ ${useSearch ? "Google Search orqali internetdan dolzarb ma'lumot izla. Muhim fak
   throw new Error("Gemini javob bermadi. Keyinroq qayta urinib ko‘ring.");
 }
 
-async function runTeam(message) {
+async function runTeam(message, onProgress = () => {}) {
   const steps = [];
   let context = `Foydalanuvchi vazifasi: ${message}`;
 
@@ -75,6 +75,7 @@ async function runTeam(message) {
 Oldingi agentlar natijalarini hisobga ol. O‘z roling doirasida aniq, amaliy natija ber.
 ${isResearch ? "Internetdan Google Search orqali izlanish olib bor, topilgan manbalarni keltir." : "Tadqiqot agenti topgan manbalarga tayangan holda ishlagin."}`, isResearch, isDeveloper);
     steps.push({ agent: agents[i], result: output.text, sources: output.sources });
+    onProgress({ current: i, total: agents.length - 1, agent: agents[i] });
     context += `\n\n${agents[i]} natijasi:\n${output.text}`;
   }
 
@@ -153,11 +154,16 @@ const server = http.createServer(async (req, res) => {
         }
 
         const jobId = randomUUID();
-        jobs.set(jobId, { status: "running", createdAt: now });
+        jobs.set(jobId, { status: "running", progress: { current: 0, total: agents.length - 1, agent: "Reja agenti" }, createdAt: now });
         res.writeHead(202, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ jobId, status: "running" }));
 
-        runTeam(message)
+        runTeam(message, progress => {
+          const current = jobs.get(jobId);
+          if (current?.status === "running") {
+            jobs.set(jobId, { ...current, progress });
+          }
+        })
           .then(result => jobs.set(jobId, { status: "completed", result, createdAt: Date.now() }))
           .catch(error => jobs.set(jobId, { status: "failed", error: error.message || "Noma’lum xatolik", createdAt: Date.now() }));
       } catch (error) {
