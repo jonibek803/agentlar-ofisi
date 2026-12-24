@@ -6,8 +6,89 @@ logoutButton.addEventListener("click",async()=>{await fetch("/api/logout",{metho
 function addTextMessage(text,type){const el=document.createElement("div");el.className="message "+type;if(type==="bot"){const s=document.createElement("div");s.className="sender";s.textContent="AGENTLAR OFISI";el.appendChild(s)}const body=document.createElement("div");body.textContent=text;el.appendChild(body);messages.appendChild(el);el.scrollIntoView({behavior:"smooth",block:"end"});return el}
 let chatPollenToken=sessionStorage.getItem("pollen_access_token")||"";
 function chatB64url(bytes){return btoa(String.fromCharCode(...new Uint8Array(bytes))).split("+").join("-").split("/").join("_").replace(/=+$/,"")}
-async function generateChatVideo(prompt,notice){try{if(!chatPollenToken){sessionStorage.setItem("chat_video_prompt",prompt);if(!crypto.subtle)throw Error("Video ulash uchun HTTPS brauzeri kerak");const verifier=chatB64url(crypto.getRandomValues(new Uint8Array(32))),state=chatB64url(crypto.getRandomValues(new Uint8Array(24))),challenge=chatB64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));sessionStorage.setItem("chat_video_verifier",verifier);sessionStorage.setItem("chat_video_state",state);const params=new URLSearchParams({response_type:"code",redirect_uri:location.origin+"/",state,code_challenge:challenge,code_challenge_method:"S256",models:"video",budget:"0",expiry:"7"});location.href="https://enter.pollinations.ai/authorize?"+params.toString();return}if(notice)notice.textContent="Bepul video modeli tekshirilmoqda…";const mr=await fetch("https://gen.pollinations.ai/video/models?free=true",{headers:{Authorization:"Bearer "+chatPollenToken}});if(!mr.ok)throw Error("Bepul model ro‘yxati olinmadi ("+mr.status+")");const md=await mr.json(),list=Array.isArray(md)?md:(md.models||md.data||[]);if(!list.length)throw Error("Hozir bepul video modeli topilmadi. Hisobda mos Quest balansi bo‘lishi kerak.");const model=list[0].name||list[0].id||list[0].model;if(!model)throw Error("Bepul model nomi aniqlanmadi.");if(notice)notice.textContent="AI video yaratilmoqda…";const params=new URLSearchParams({model,duration:"8",aspectRatio:"9:16"});const r=await fetch("https://gen.pollinations.ai/video/"+encodeURIComponent(prompt)+"?"+params,{headers:{Authorization:"Bearer "+chatPollenToken}});if(!r.ok){let msg="HTTP "+r.status;try{const er=await r.json();msg=er.error?.message||er.message||msg}catch{}throw Error(msg)}const blob=await r.blob();if(!blob.type.includes("video")&&blob.size<10000)throw Error("Video javobi noto‘g‘ri formatda.");const url=URL.createObjectURL(blob),wrap=document.createElement("div");wrap.className="message bot";const sender=document.createElement("div");sender.className="sender";sender.textContent="AI VIDEO — TAYYOR";const video=document.createElement("video");video.src=url;video.controls=true;video.playsInline=true;video.style.width="100%";video.style.borderRadius="12px";const link=document.createElement("a");link.href=url;link.download="agentlar-ofisi-ai-video.mp4";link.textContent="Videoni saqlash";link.style.display="block";link.style.marginTop="10px";link.style.color="var(--accent,#8ab4ff)";wrap.append(sender,video,link);if(notice)notice.replaceWith(wrap);else messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"})}catch(e){if(notice)notice.textContent="Video yaratilmadi: "+e.message;else addTextMessage("Video yaratilmadi: "+e.message,"bot")}}
-async function handleChatVideoOAuth(){const q=new URLSearchParams(location.search),code=q.get("code");if(!code)return;const state=q.get("state");if(state!==sessionStorage.getItem("chat_video_state")){history.replaceState({},"",location.pathname);addTextMessage("AI video ulanishi tekshiruvdan o‘tmadi. Qayta urinib ko‘ring.","bot");return}history.replaceState({},"",location.pathname);try{const verifier=sessionStorage.getItem("chat_video_verifier"),formData=new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:location.origin+"/",code_verifier:verifier||""});const r=await fetch("https://enter.pollinations.ai/api/oauth/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:formData});const d=await r.json();if(!r.ok||!d.access_token)throw Error(d.error_description||d.error||"Token olinmadi");chatPollenToken=d.access_token;sessionStorage.setItem("pollen_access_token",chatPollenToken);sessionStorage.removeItem("chat_video_state");sessionStorage.removeItem("chat_video_verifier");const prompt=sessionStorage.getItem("chat_video_prompt");sessionStorage.removeItem("chat_video_prompt");if(prompt){const notice=addTextMessage("Pollinations ulandi. Video tayyorlanmoqda…","bot");await generateChatVideo(prompt,notice)}}catch(e){addTextMessage("AI video ulanish xatosi: "+e.message,"bot")}}
+async function readGeneratedVideo(response){
+  const type=(response.headers.get("content-type")||"").toLowerCase();
+  if(!response.ok){let msg="HTTP "+response.status;try{const er=await response.clone().json();msg=er.error?.message||er.error_description||er.message||er.error||msg}catch{}throw Error(msg)}
+  if(type.includes("application/json")){
+    const data=await response.json();
+    if(data.id||data.job_id)return {jobId:data.id||data.job_id};
+    const item=data.data?.[0]||data;
+    if(item.url)return {url:item.url};
+    if(item.b64_json){const raw=atob(item.b64_json),bytes=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);return {blob:new Blob([bytes],{type:"video/mp4"})}}
+    throw Error(data.error?.message||data.message||"Video xizmati MP4 fayl o‘rniga tushunarsiz javob qaytardi.");
+  }
+  if(type.includes("video/")||type.includes("application/octet-stream")){
+    const blob=await response.blob();if(blob.size<10000)throw Error("Video fayli juda kichik yoki to‘liq kelmadi.");return {blob};
+  }
+  const sample=(await response.clone().text()).slice(0,300);
+  throw Error("Video fayli kelmadi ("+(type||"noma’lum format")+"). "+sample);
+}
+async function pollChatVideoJob(jobId,token,notice){
+  for(let i=0;i<120;i++){
+    await new Promise(r=>setTimeout(r,5000));
+    const r=await fetch("https://gen.pollinations.ai/v1/jobs/"+encodeURIComponent(jobId),{headers:{Authorization:"Bearer "+token}});
+    if(!r.ok){let msg="HTTP "+r.status;try{const d=await r.json();msg=d.error?.message||d.message||msg}catch{}throw Error("Video holatini tekshirishda xatolik: "+msg)}
+    const d=await r.json();
+    if(d.status==="failed")throw Error(d.error?.message||d.error||"Video yaratish muvaffaqiyatsiz tugadi.");
+    if(d.status==="succeeded"||d.status==="completed"){
+      const rr=await fetch("https://gen.pollinations.ai/v1/jobs/"+encodeURIComponent(jobId)+"/result",{headers:{Authorization:"Bearer "+token}});
+      return await readGeneratedVideo(rr);
+    }
+    if(notice)notice.textContent="Video yaratilmoqda… "+(i+1)*5+" soniya";
+  }
+  throw Error("Video 10 daqiqada tayyor bo‘lmadi. Keyinroq qayta urinib ko‘ring.");
+}
+function showChatVideo(result,notice){
+  let url=result.url||"";
+  if(result.blob)url=URL.createObjectURL(result.blob);
+  if(!url)throw Error("Video havolasi olinmadi.");
+  const wrap=document.createElement("div");wrap.className="message bot";
+  const sender=document.createElement("div");sender.className="sender";sender.textContent="AI VIDEO — TAYYOR";
+  const video=document.createElement("video");video.src=url;video.controls=true;video.playsInline=true;video.preload="metadata";video.style.width="100%";video.style.borderRadius="12px";
+  video.onerror=()=>{const err=document.createElement("div");err.textContent="Video havolasi ochilmadi. Quyidagi tugma orqali alohida ochib ko‘ring.";wrap.append(err)};
+  const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.download="agentlar-ofisi-ai-video.mp4";link.textContent="Videoni ochish / saqlash";link.style.display="block";link.style.marginTop="10px";link.style.color="var(--accent,#8ab4ff)";
+  wrap.append(sender,video,link);if(notice)notice.replaceWith(wrap);else messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"});
+}
+async function generateChatVideo(prompt,notice){
+  try{
+    if(!chatPollenToken){
+      sessionStorage.setItem("chat_video_prompt",prompt);
+      if(!crypto.subtle)throw Error("Video ulash uchun HTTPS brauzeri kerak");
+      const verifier=chatB64url(crypto.getRandomValues(new Uint8Array(32))),state=chatB64url(crypto.getRandomValues(new Uint8Array(24))),challenge=chatB64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));
+      sessionStorage.setItem("chat_video_verifier",verifier);sessionStorage.setItem("chat_video_state",state);
+      const params=new URLSearchParams({response_type:"code",redirect_uri:location.origin+"/",state,code_challenge:challenge,code_challenge_method:"S256",models:"video",budget:"0",expiry:"7"});
+      location.href="https://enter.pollinations.ai/authorize?"+params.toString();return;
+    }
+    if(notice)notice.textContent="Bepul video modeli tekshirilmoqda…";
+    const mr=await fetch("https://gen.pollinations.ai/video/models?free=true&limit=10",{headers:{Authorization:"Bearer "+chatPollenToken}});
+    if(!mr.ok){let msg="HTTP "+mr.status;try{const er=await mr.json();msg=er.error?.message||er.message||msg}catch{}throw Error("Bepul video modellari olinmadi: "+msg)}
+    const md=await mr.json(),list=Array.isArray(md)?md:(md.models||md.data||[]);
+    if(!list.length)throw Error("Hisobda hozir ishlatish mumkin bo‘lgan bepul video modeli yo‘q. Pollinations’da bepul Quest balansi kerak.");
+    const model=list.find(x=>x.name)?.name;
+    if(!model)throw Error("Bepul model nomi aniqlanmadi.");
+    if(notice)notice.textContent="AI video yaratilmoqda…";
+    const params=new URLSearchParams({model,duration:"8",aspectRatio:"9:16"});
+    const r=await fetch("https://gen.pollinations.ai/video/"+encodeURIComponent(prompt)+"?"+params,{headers:{Authorization:"Bearer "+chatPollenToken,"Prefer":"respond-async"}});
+    let result=await readGeneratedVideo(r);
+    if(result.jobId){if(notice)notice.textContent="Video navbatga qo‘yildi. Tayyorlanmoqda…";result=await pollChatVideoJob(result.jobId,chatPollenToken,notice)}
+    if(result.url&&!/^https:\/\//i.test(result.url))throw Error("Video xizmati xavfsiz bo‘lmagan havola qaytardi.");
+    showChatVideo(result,notice);
+  }catch(e){if(notice)notice.textContent="Video yaratilmadi: "+e.message;else addTextMessage("Video yaratilmadi: "+e.message,"bot")}
+}
+async function handleChatVideoOAuth(){
+  const q=new URLSearchParams(location.search),code=q.get("code");if(!code)return;
+  const state=q.get("state");if(state!==sessionStorage.getItem("chat_video_state")){history.replaceState({},"",location.pathname);addTextMessage("AI video ulanishi tekshiruvdan o‘tmadi. Qayta urinib ko‘ring.","bot");return}
+  history.replaceState({},"",location.pathname);
+  try{
+    const verifier=sessionStorage.getItem("chat_video_verifier"),formData=new URLSearchParams({grant_type:"authorization_code",code,redirect_uri:location.origin+"/",code_verifier:verifier||""});
+    const r=await fetch("https://enter.pollinations.ai/api/oauth/token",{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded"},body:formData});
+    const d=await r.json();if(!r.ok||!d.access_token)throw Error(d.error_description||d.error||"Token olinmadi");
+    chatPollenToken=d.access_token;sessionStorage.setItem("pollen_access_token",chatPollenToken);sessionStorage.removeItem("chat_video_state");sessionStorage.removeItem("chat_video_verifier");
+    const prompt=sessionStorage.getItem("chat_video_prompt");sessionStorage.removeItem("chat_video_prompt");
+    if(prompt){const notice=addTextMessage("Pollinations ulandi. Video tayyorlanmoqda…","bot");await generateChatVideo(prompt,notice)}
+  }catch(e){addTextMessage("AI video ulanish xatosi: "+e.message,"bot")}
+}
+
 function addExternalMediaHelp(kind,prompt){const el=document.createElement("div");el.className="message bot";const sender=document.createElement("div");sender.className="sender";sender.textContent=kind==="image"?"AI RASM":"AI VIDEO";const body=document.createElement("div");body.textContent=kind==="image"?"So‘rovingiz bo‘yicha rasm tayyorlanmoqda." :"Video so‘rovingiz agentlar tomonidan tahlil qilinib, yaratilmoqda.";el.append(sender,body);if(kind==="image"){const img=document.createElement("img");img.alt="AI yaratgan rasm";img.loading="lazy";img.style.maxWidth="100%";img.style.borderRadius="12px";img.style.display="block";img.style.marginTop="10px";img.src="https://image.pollinations.ai/prompt/"+encodeURIComponent(prompt)+"?width=768&height=1365";img.onerror=()=>{const fallback=document.createElement("a");fallback.href=img.src;fallback.target="_blank";fallback.rel="noopener noreferrer";fallback.textContent="Rasm havolasini ochish";fallback.style.color="var(--accent,#8ab4ff)";el.append(fallback)};el.append(img)}else{const notice=document.createElement("div");notice.textContent="AI video so‘rovingiz qabul qilindi…";el.append(notice);generateChatVideo(prompt,notice)}messages.appendChild(el);el.scrollIntoView({behavior:"smooth",block:"end"})}
 function detectMediaIntent(text){const t=text.toLowerCase();const action=/yarat|chiz|generatsiya|tayyorla|qilib ber|yasab ber|animatsiya qil|create|generate|make|render/i.test(t);if(!action)return null;if(/video|rolik|reels|animatsiya|motion design/i.test(t))return"video";if(/rasm|surat|poster|afisha|muqova|thumbnail|logo|illyustratsiya|illustration/i.test(t))return"image";return null}
 
@@ -20,4 +101,4 @@ function setWorking(v){sendButton.disabled=v;attachButton.disabled=v;input.disab
 async function checkStatus(){try{const r=await fetch("/api/health",{cache:"no-store"});if(!r.ok)throw Error();const d=await r.json();statusText.textContent=!d.ai?"AI kalit yo‘q":d.persistence?"AI • Supabase":"AI ulangan";statusText.classList.toggle("online",!!d.ai)}catch{statusText.textContent="Server bilan aloqa yo‘q";statusText.classList.remove("online")}}
 async function pollJob(id,notice){for(let i=0;i<450;i++){await new Promise(r=>setTimeout(r,2000));const r=await fetch("/api/jobs/"+encodeURIComponent(id),{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.error||"Vazifa holatini olishda xatolik");if(d.status==="completed")return d.result;if(d.status==="failed")throw Error(d.error||"Vazifa bajarilmadi.");if(d.progress)notice.textContent=(d.progress.agent||"BOSS")+" ishlayapti… ("+d.progress.current+"/"+d.progress.total+")"}throw Error("Vazifa 15 daqiqada yakunlanmadi.")}
 form.addEventListener("submit",async e=>{e.preventDefault();const message=input.value.trim();if((!message&&!selectedFiles.length)||sendButton.disabled)return;const files=[...selectedFiles];addUserMessage(message,files);input.value="";selectedFiles=[];renderPreview();const mediaIntent=!files.length?detectMediaIntent(message):null;setWorking(true);const notice=addTextMessage("Fayllar yuborilmoqda, BOSS ularni ko‘rib chiqyapti…","bot");try{const attachments=await Promise.all(files.map(async f=>({name:f.name,mimeType:f.type,data:await toBase64(f)})));const r=await fetch("/api/boss",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({message:message||"Yuborilgan media faylni tahlil qil.",attachments})}),started=await r.json();if(!r.ok)throw Error(started.error||"Server xatosi");const result=await pollJob(started.jobId,notice);notice.remove();addTextMessage(result.reply||"Javob olinmadi.","bot");if(mediaIntent)addExternalMediaHelp(mediaIntent,message);if(files.some(f=>f.type.startsWith("video/")))addEditorLink()}catch(err){notice.textContent="Xatolik: "+err.message}finally{setWorking(false)}});
-bootSession();handleChatVideoOAuth();setInterval(()=>{if(!appRoot.hidden)checkStatus()},60000);
+(async()=>{await bootSession();await handleChatVideoOAuth()})();setInterval(()=>{if(!appRoot.hidden)checkStatus()},60000);
