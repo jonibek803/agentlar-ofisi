@@ -49,9 +49,11 @@ ${useSearch ? "Google Search orqali internetdan dolzarb ma'lumot izla. Muhim fak
       return { text: response.text || "Javob olinmadi.", sources };
     } catch (error) {
       const detail = String(error?.message || error);
-      const temporary = /503|UNAVAILABLE|overload|temporar/i.test(detail);
+      const temporary = /429|500|502|503|504|RESOURCE_EXHAUSTED|UNAVAILABLE|overload|temporar|rate.?limit/i.test(detail);
       if (!temporary || attempt === 2) throw error;
-      await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
+      const delay = 2000 * (attempt + 1);
+      console.warn(`Gemini vaqtinchalik xatosi. ${delay}ms dan keyin qayta uriniladi.`);
+      await new Promise(resolve => setTimeout(resolve, delay));
     }
   }
 
@@ -112,12 +114,30 @@ const server = http.createServer(async (req, res) => {
 
   if (url.pathname === "/api/boss" && req.method === "POST") {
     let body = "";
-    req.on("data", chunk => body += chunk);
+    let bodyTooLarge = false;
+    req.on("data", chunk => {
+      if (body.length + chunk.length > 20000) {
+        bodyTooLarge = true;
+        return;
+      }
+      body += chunk;
+    });
 
     req.on("end", async () => {
       try {
-        const { message } = JSON.parse(body || "{}");
+        if (bodyTooLarge) {
+          res.writeHead(413, { "Content-Type": "application/json; charset=utf-8" });
+          return res.end(JSON.stringify({ error: "Vazifa matni juda uzun. 6000 belgidan qisqaroq yozing." }));
+        }
+        let payload;
+        try {
+          payload = JSON.parse(body || "{}");
+        } catch {
+          throw new Error("So‘rov formati noto‘g‘ri. Qayta urinib ko‘ring.");
+        }
+        const message = typeof payload.message === "string" ? payload.message.trim() : "";
         if (!message) throw new Error("Vazifa yozilmagan");
+        if (message.length > 6000) throw new Error("Vazifa 6000 belgidan oshmasligi kerak.");
 
         const result = await runTeam(message);
 
