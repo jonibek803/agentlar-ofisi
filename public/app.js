@@ -54,7 +54,7 @@ function showChatVideo(result,notice){
   if(notice)notice.replaceWith(wrap);else messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"});
 }
 function motionLines(ctx,text,maxWidth){
-  const words=String(text||"").trim().split(/\\s+/),lines=[];let line="";
+  const words=String(text||"").trim().split(/\s+/),lines=[];let line="";
   for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}
   if(line)lines.push(line);return lines.slice(0,5);
 }
