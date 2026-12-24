@@ -320,6 +320,59 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  if (url.pathname === "/api/image-generate" && req.method === "POST") {
+    try {
+      const payload = await readJson(req, 12000);
+      const brief = typeof payload.prompt === "string" ? payload.prompt.trim() : "";
+      if (!brief) throw new Error("Rasm topshirig‘i bo‘sh.");
+      if (brief.length > 3000) throw new Error("Rasm topshirig‘i 3000 belgidan oshmasin.");
+      const optimized = await ask("Professional AI Image Director",
+        "Turn this Uzbek user brief into one precise English text-to-image prompt. Preserve the requested subject, identity, objects, setting, brand details and intended style. Do not turn the prompt into visible text. Choose a strong composition, lighting, camera/lens, materials, color grade and professional art direction. For a vertical social image use a 9:16 portrait composition. Add a concise negative prompt after ### to avoid artifacts, extra fingers, warped text/logos, duplicate subjects and low quality. Return only the prompt.\n\nUSER BRIEF:\n" + brief,
+        false, false, []);
+      const response = await fetch("https://aihorde.net/api/v2/generate/async", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "apikey": "0000000000", "Client-Agent": "agentlar-ofisi:1.0:anonymous", "User-Agent": "agentlar-ofisi/1.0" },
+        body: JSON.stringify({
+          prompt: optimized.text.trim(),
+          params: { n: 1, width: 768, height: 1344, steps: 24, cfg_scale: 7.5, sampler_name: "k_euler", karras: true },
+          nsfw: false, censor_nsfw: true, trusted_workers: false, slow_workers: true,
+          models: ["stable_diffusion"], dry_run: false
+        }),
+        signal: AbortSignal.timeout(20000)
+      });
+      const accepted = await response.json().catch(() => ({}));
+      if (!response.ok || !accepted.id) throw new Error(accepted.message || "Bepul rasm navbati hozir so‘rovni qabul qilmadi (HTTP " + response.status + ").");
+      const id = String(accepted.id);
+      let completed = false;
+      for (let attempt = 0; attempt < 180; attempt++) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        const checkResponse = await fetch("https://aihorde.net/api/v2/generate/check/" + encodeURIComponent(id), {
+          headers: { "apikey": "0000000000", "Client-Agent": "agentlar-ofisi:1.0:anonymous", "User-Agent": "agentlar-ofisi/1.0" },
+          signal: AbortSignal.timeout(12000)
+        });
+        const check = await checkResponse.json().catch(() => ({}));
+        if (!checkResponse.ok) throw new Error(check.message || "Rasm navbati tekshirilayotganda xatolik.");
+        if (check.faulted) throw new Error("Bepul rasm serveridagi ishchi vazifani bajara olmadi. Qayta urinib ko‘ring.");
+        if (check.done) { completed = true; break; }
+      }
+      if (!completed) throw new Error("Bepul rasm navbati 6 daqiqada tugamadi. Keyinroq urinib ko‘ring.");
+      const resultResponse = await fetch("https://aihorde.net/api/v2/generate/status/" + encodeURIComponent(id), {
+        headers: { "apikey": "0000000000", "Client-Agent": "agentlar-ofisi:1.0:anonymous", "User-Agent": "agentlar-ofisi/1.0" },
+        signal: AbortSignal.timeout(15000)
+      });
+      const result = await resultResponse.json().catch(() => ({}));
+      const imageUrl = result.generations?.[0]?.img;
+      if (!resultResponse.ok || typeof imageUrl !== "string" || !imageUrl.startsWith("https://")) {
+        throw new Error(result.message || "Rasm yaratildi, lekin tayyor fayl havolasi olinmadi.");
+      }
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(JSON.stringify({ imageUrl, model: result.generations?.[0]?.model || "AI Horde", seed: result.generations?.[0]?.seed || null }));
+    } catch (error) {
+      res.writeHead(502, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(JSON.stringify({ error: error.message || "Rasm yaratilmadi." }));
+    }
+  }
+
   if (url.pathname === "/api/boss" && req.method === "POST") {
     let body = "";
     let bodyTooLarge = false;
