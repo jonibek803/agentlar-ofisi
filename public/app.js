@@ -42,12 +42,57 @@ function showChatVideo(result,notice){
   let url=result.url||"";
   if(result.blob)url=URL.createObjectURL(result.blob);
   if(!url)throw Error("Video havolasi olinmadi.");
+  const mime=result.mimeType||result.blob?.type||"video/mp4";
+  const ext=mime.includes("webm")?"webm":"mp4";
   const wrap=document.createElement("div");wrap.className="message bot";
-  const sender=document.createElement("div");sender.className="sender";sender.textContent="AI VIDEO — TAYYOR";
+  const sender=document.createElement("div");sender.className="sender";sender.textContent=result.fallback?"MOTION VIDEO — TAYYOR":"AI VIDEO — TAYYOR";
   const video=document.createElement("video");video.src=url;video.controls=true;video.playsInline=true;video.preload="metadata";video.style.width="100%";video.style.borderRadius="12px";
-  video.onerror=()=>{const err=document.createElement("div");err.textContent="Video havolasi ochilmadi. Quyidagi tugma orqali alohida ochib ko‘ring.";wrap.append(err)};
-  const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.download="agentlar-ofisi-ai-video.mp4";link.textContent="Videoni ochish / saqlash";link.style.display="block";link.style.marginTop="10px";link.style.color="var(--accent,#8ab4ff)";
-  wrap.append(sender,video,link);if(notice)notice.replaceWith(wrap);else messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"});
+  video.onerror=()=>{const err=document.createElement("div");err.textContent="Video havolasi ochilmadi. Quyidagi havola orqali alohida ochib ko‘ring.";wrap.append(err)};
+  const link=document.createElement("a");link.href=url;link.target="_blank";link.rel="noopener noreferrer";link.download="agentlar-ofisi-video."+ext;link.textContent="Videoni ochish / saqlash";link.style.display="block";link.style.marginTop="10px";link.style.color="var(--accent,#8ab4ff)";
+  wrap.append(sender,video,link);
+  if(result.fallback){const note=document.createElement("div");note.textContent="Bepul zaxira rejimi: so‘rovingiz asosida animatsion motion-design rolik yaratildi.";note.style.marginTop="8px";note.style.opacity=".8";wrap.append(note)}
+  if(notice)notice.replaceWith(wrap);else messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"});
+}
+function motionLines(ctx,text,maxWidth){
+  const words=String(text||"").trim().split(/\\s+/),lines=[];let line="";
+  for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}
+  if(line)lines.push(line);return lines.slice(0,5);
+}
+async function generateFreeMotionVideo(prompt,notice){
+  if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error("Bu brauzer video eksportini qo‘llamaydi. Safari yoki Chrome’ni yangilang.");
+  const canvas=document.createElement("canvas");canvas.width=720;canvas.height=1280;
+  const ctx=canvas.getContext("2d");if(!ctx)throw Error("Video chizish muhiti ochilmadi.");
+  const stream=canvas.captureStream(24),types=["video/mp4;codecs=h264","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
+  const mimeType=types.find(t=>MediaRecorder.isTypeSupported?.(t))||"";
+  let recorder;try{recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream)}catch{stream.getTracks().forEach(t=>t.stop());throw Error("Bu brauzer video formatini eksport qila olmaydi.")}
+  const chunks=[],duration=8,start=performance.now(),headline=String(prompt||"Yangi g‘oya").replace(/https?:\\/\\/\\S+/g,"").trim().slice(0,150)||"Yangi g‘oya";
+  ctx.textAlign="center";ctx.textBaseline="middle";
+  function frame(now){
+    const t=Math.min(duration,(now-start)/1000),p=t/duration,w=canvas.width,h=canvas.height;
+    const bg=ctx.createLinearGradient(0,0,w,h);bg.addColorStop(0,"#07172f");bg.addColorStop(.55,"#101b3d");bg.addColorStop(1,"#24123c");ctx.fillStyle=bg;ctx.fillRect(0,0,w,h);
+    const glow=ctx.createRadialGradient(w*(.18+.64*p),h*.3,5,w*.5,h*.42,Math.max(w,h)*.72);glow.addColorStop(0,"rgba(36,211,238,.32)");glow.addColorStop(.55,"rgba(117,70,220,.12)");glow.addColorStop(1,"rgba(5,12,30,0)");ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+    ctx.strokeStyle="rgba(150,190,255,.10)";ctx.lineWidth=1;
+    for(let x=30;x<w;x+=48){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}
+    for(let y=30;y<h;y+=48){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}
+    for(let i=0;i<34;i++){const x=(i*83+Math.sin(t*.8+i)*28+w*(.08+(i%5)*.2))%w,y=(i*137-t*(18+i%4)*5+h)%h;ctx.globalAlpha=.2+.55*Math.abs(Math.sin(t*1.4+i));ctx.fillStyle=i%2?"#55e6f2":"#a78bfa";ctx.beginPath();ctx.arc(x,y,1.5+(i%3),0,Math.PI*2);ctx.fill()}
+    ctx.globalAlpha=1;
+    const orbit=ctx.createLinearGradient(80,0,640,0);orbit.addColorStop(0,"rgba(82,224,245,0)");orbit.addColorStop(.5,"rgba(82,224,245,.8)");orbit.addColorStop(1,"rgba(167,139,250,0)");ctx.strokeStyle=orbit;ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(360,400,205+Math.sin(t)*18,88+Math.cos(t)*12,t*.12,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle="#72e8f2";ctx.font="700 18px Arial";ctx.fillText("AGENTLAR OFISI  /  CREATIVE LAB",360,160);
+    const lines=motionLines((()=>{ctx.font="800 48px Arial";return ctx})(),headline,590);
+    const alpha=Math.min(1,t*1.8);ctx.globalAlpha=alpha;ctx.fillStyle="#ffffff";ctx.font="800 48px Arial";
+    const lineH=62,base=610-(lines.length-1)*lineH/2+(1-alpha)*70;
+    lines.forEach((line,i)=>ctx.fillText(line,360,base+i*lineH));
+    ctx.globalAlpha=1;const barW=360*p;ctx.fillStyle="rgba(255,255,255,.16)";ctx.fillRect(180,890,360,4);ctx.fillStyle="#54ddec";ctx.fillRect(180,890,barW,4);
+    ctx.fillStyle="rgba(220,235,255,.7)";ctx.font="500 18px Arial";ctx.fillText("IDEA  •  DESIGN  •  MOTION",360,950);
+    if(t<duration)requestAnimationFrame(frame);
+  }
+  if(notice)notice.textContent="Bepul motion-video tayyorlanmoqda…";
+  return await new Promise((resolve,reject)=>{
+    recorder.ondataavailable=e=>{if(e.data?.size)chunks.push(e.data)};
+    recorder.onerror=()=>{stream.getTracks().forEach(t=>t.stop());reject(Error("Video eksportida xatolik yuz berdi."))};
+    recorder.onstop=()=>{stream.getTracks().forEach(t=>t.stop());const blob=new Blob(chunks,{type:recorder.mimeType||mimeType||"video/webm"});if(blob.size<12000){reject(Error("Video fayli to‘liq yozilmadi."));return}resolve({blob,mimeType:blob.type,fallback:true})};
+    try{recorder.start(250);requestAnimationFrame(frame);setTimeout(()=>{if(recorder.state!=="inactive")recorder.stop()},duration*1000+500)}catch(e){stream.getTracks().forEach(t=>t.stop());reject(e)}
+  });
 }
 async function generateChatVideo(prompt,notice){
   try{
@@ -59,11 +104,11 @@ async function generateChatVideo(prompt,notice){
       const params=new URLSearchParams({response_type:"code",redirect_uri:location.origin+"/",state,code_challenge:challenge,code_challenge_method:"S256",models:"video",budget:"0",expiry:"7"});
       location.href="https://enter.pollinations.ai/authorize?"+params.toString();return;
     }
-    if(notice)notice.textContent="Bepul video modeli tekshirilmoqda…";
+    if(notice)notice.textContent="Bepul AI video modeli tekshirilmoqda…";
     const mr=await fetch("https://gen.pollinations.ai/video/models?free=true&limit=10",{headers:{Authorization:"Bearer "+chatPollenToken}});
-    if(!mr.ok){let msg="HTTP "+mr.status;try{const er=await mr.json();msg=er.error?.message||er.message||msg}catch{}throw Error("Bepul video modellari olinmadi: "+msg)}
+    if(!mr.ok){let msg="HTTP "+mr.status;try{const er=await mr.json();msg=er.error?.message||er.message||msg}catch{}throw Error("AI video xizmati hozir mavjud emas: "+msg)}
     const md=await mr.json(),list=Array.isArray(md)?md:(md.models||md.data||[]);
-    if(!list.length)throw Error("Hisobda hozir ishlatish mumkin bo‘lgan bepul video modeli yo‘q. Pollinations’da bepul Quest balansi kerak.");
+    if(!list.length)throw Error("Pollinations hisobida bepul video modeli mavjud emas.");
     const entry=list.find(x=>{const ratios=x.aspect_ratios||x.aspectRatios||[];return !ratios.length||ratios.includes("9:16")})||list[0];
     const model=entry.id||entry.name||entry.model;
     if(!model)throw Error("Bepul model nomi aniqlanmadi.");
@@ -75,9 +120,13 @@ async function generateChatVideo(prompt,notice){
     const r=await fetch("https://gen.pollinations.ai/video/"+encodeURIComponent(prompt)+"?"+params,{headers:{Authorization:"Bearer "+chatPollenToken,"Prefer":"respond-async"}});
     let result=await readGeneratedVideo(r);
     if(result.jobId){if(notice)notice.textContent="Video navbatga qo‘yildi. Tayyorlanmoqda…";result=await pollChatVideoJob(result.jobId,chatPollenToken,notice)}
-    if(result.url&&!/^https:\/\//i.test(result.url))throw Error("Video xizmati xavfsiz bo‘lmagan havola qaytardi.");
+    if(result.url&&!/^https:\\/\\//i.test(result.url))throw Error("Video xizmati xavfsiz bo‘lmagan havola qaytardi.");
     showChatVideo(result,notice);
-  }catch(e){if(notice)notice.textContent="Video yaratilmadi: "+e.message;else addTextMessage("Video yaratilmadi: "+e.message,"bot")}
+  }catch(e){
+    if(notice)notice.textContent="AI video xizmati mavjud emas. Bepul motion-video zaxirasi ishga tushdi…";
+    try{const result=await generateFreeMotionVideo(prompt,notice);showChatVideo(result,notice)}
+    catch(fallbackError){if(notice)notice.textContent="Video yaratilmadi: "+fallbackError.message;else addTextMessage("Video yaratilmadi: "+fallbackError.message,"bot")}
+  }
 }
 async function handleChatVideoOAuth(){
   const q=new URLSearchParams(location.search),code=q.get("code");if(!code)return;
