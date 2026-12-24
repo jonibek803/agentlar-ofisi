@@ -407,6 +407,8 @@ const server = http.createServer(async (req, res) => {
       if (target.protocol !== "https:") throw new Error("Rasm manzili xavfsiz emas.");
       const upstream = await fetch(target, { signal: AbortSignal.timeout(20000) });
       if (!upstream.ok) throw new Error("AI rasm faylini yuklab bo‘lmadi.");
+      const declaredSize = Number(upstream.headers.get("content-length") || 0);
+      if (declaredSize > 15 * 1024 * 1024) throw new Error("AI rasm fayli hajmi ruxsat etilgan chegaradan oshdi.");
       const type = (upstream.headers.get("content-type") || "").split(";")[0].toLowerCase();
       if (!["image/png", "image/jpeg", "image/webp"].includes(type)) throw new Error("AI xizmatidan rasm formati noto‘g‘ri qaytdi.");
       const bytes = Buffer.from(await upstream.arrayBuffer());
