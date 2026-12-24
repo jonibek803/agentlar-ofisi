@@ -22,7 +22,7 @@ const agents = [
   "Loyiha menejeri — muddat, ustuvorlik va yakuniy hisobot"
 ];
 
-async function ask(role, task, useSearch = false) {
+async function ask(role, task, useSearch = false, useCode = false) {
   if (!KEY) throw new Error("GEMINI_API_KEY kiritilmagan");
 
   const ai = new GoogleGenAI({ apiKey: KEY });
@@ -39,7 +39,7 @@ ${useSearch ? "Google Search orqali internetdan dolzarb ma'lumot izla. Muhim fak
       const response = await ai.models.generateContent({
         model: MODEL,
         contents,
-        ...(useSearch ? { config: { tools: [{ googleSearch: {} }] } } : {})
+        ...(useSearch ? { config: { tools: [{ googleSearch: {} }] } } : useCode ? { config: { tools: [{ codeExecution: {} }] } } : {})
       });
       const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
       const sources = chunks
@@ -64,10 +64,11 @@ async function runTeam(message) {
 
   for (let i = 1; i < agents.length; i++) {
     const isResearch = agents[i].startsWith("Tadqiqot agenti");
+    const isDeveloper = agents[i].startsWith("Dasturchi agent");
     const output = await ask(agents[i], `${context}
 
 Oldingi agentlar natijalarini hisobga ol. O‘z roling doirasida aniq, amaliy natija ber.
-${isResearch ? "Internetdan Google Search orqali izlanish olib bor, topilgan manbalarni keltir." : "Tadqiqot agenti topgan manbalarga tayangan holda ishlagin."}`, isResearch);
+${isResearch ? "Internetdan Google Search orqali izlanish olib bor, topilgan manbalarni keltir." : "Tadqiqot agenti topgan manbalarga tayangan holda ishlagin."}`, isResearch, isDeveloper);
     steps.push({ agent: agents[i], result: output.text, sources: output.sources });
     context += `\n\n${agents[i]} natijasi:\n${output.text}`;
   }
