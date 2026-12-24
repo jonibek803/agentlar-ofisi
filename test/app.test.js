@@ -10,11 +10,11 @@ const schema = fs.readFileSync(new URL("../supabase/schema.sql", import.meta.url
 test("server exposes nine specialist roles including BOSS", () => {
   const roles = server.match(/^\s+"[^"]+—[^"]+",?$/gm) || [];
   assert.equal(roles.length, 9);
-  assert.match(html, /9 ta AI agent/);
+  assert.match(html, /Media chat/);
 });
 
 test("agent tasks run as background jobs with status polling", () => {
-  assert.match(server, /runTeam\(message, async progress/);
+  assert.match(server, /runTeam\(message \|\|/);
   assert.match(server, /url\.pathname\.startsWith\("\/api\/jobs\/"\)/);
   assert.match(app, /\/api\/jobs\//);
   assert.match(app, /state\.status === "completed"/);
@@ -23,7 +23,7 @@ test("agent tasks run as background jobs with status polling", () => {
 
 test("long-running tasks report progress", () => {
   assert.match(server, /onProgress\(\{ current: 1, total: 1, agent: agents\[0\] \}\)/);
-  assert.match(app, /state\.progress\.agent/);
+  assert.match(app, /d\.progress\.current/);
 });
 
 test("API validates task size and limits concurrent jobs", () => {
@@ -39,7 +39,7 @@ test("temporary Gemini failures are retried", () => {
 });
 
 test("UI inserts model output as text, not raw HTML", () => {
-  assert.match(app, /item\.textContent = text/);
+  assert.match(app, /body\.textContent = text/);
   assert.doesNotMatch(app, /\.innerHTML\s*=/);
 });
 
@@ -73,4 +73,12 @@ test("Supabase job records include the original user task", () => {
   assert.match(server, /message: job\.message \|\| null/);
   assert.match(server, /message, progress:/);
   assert.match(schema, /message text/);
+});
+
+test("media chat accepts image and video attachments for Gemini analysis", () => {
+  assert.match(html, /id="file-input"/);
+  assert.match(app, /fileToBase64|toBase64/);
+  assert.match(server, /inlineData: \{ mimeType: file\.mimeType, data: file\.data \}/);
+  assert.match(server, /rawAttachments\.length > 4/);
+  assert.match(server, /totalBytes > 16 \* 1024 \* 1024/);
 });
