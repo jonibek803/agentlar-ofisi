@@ -77,8 +77,9 @@ async function supabaseRequest(resource, options = {}) {
   const response = await fetch(SUPABASE_URL + "/rest/v1/" + resource, {
     ...options,
     headers: {
+      // Supabase sb_secret_* keys are API keys, not JWTs.
+      // Send them only in the apikey header; Bearer would cause Invalid JWT.
       apikey: SUPABASE_SERVICE_ROLE_KEY,
-      Authorization: "Bearer " + SUPABASE_SERVICE_ROLE_KEY,
       "Content-Type": "application/json",
       ...(options.headers || {})
     }
