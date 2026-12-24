@@ -302,6 +302,24 @@ const server = http.createServer(async (req, res) => {
     return res.end(JSON.stringify({ agents }));
   }
 
+  if (url.pathname === "/api/video-prompt" && req.method === "POST") {
+    try {
+      const payload = await readJson(req, 12000);
+      const brief = typeof payload.prompt === "string" ? payload.prompt.trim() : "";
+      if (!brief) throw new Error("Video topshirig‘i bo‘sh.");
+      const skill = fs.readFileSync(path.join(ROOT, "skills/motion-video/SKILL.md"), "utf8");
+      const result = await ask("Motion Video Director — professional motion-design rejissyori",
+        skill + "\\n\\nFOYDALANUVCHI TOPSHIRIG‘I:\\n" + brief +
+        "\\n\\nFaqat video generatsiya modeli uchun bitta puxta inglizcha prompt qaytar. 9:16 vertikal Reels, aniq sahna harakati, kamera, yorug‘lik, kompozitsiya, rang, montaj ritmi va davomiylikni ko‘rsat. Foydalanuvchi bergan nom va matnni saqla. Rasm, poster yoki statik kadr so‘rama. Izoh, sarlavha yoki markdown qo‘shma.",
+        false, false, []);
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(JSON.stringify({ prompt: result.text.trim() }));
+    } catch (error) {
+      res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ error: error.message || "Video prompt tayyorlanmadi." }));
+    }
+  }
+
   if (url.pathname === "/api/boss" && req.method === "POST") {
     let body = "";
     let bodyTooLarge = false;
