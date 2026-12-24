@@ -171,7 +171,7 @@ test("free local motion studio is available without external media API", () => {
   assert.match(motion, /enter\.pollinations\.ai\/authorize/);
   assert.match(motion, /gen\.pollinations\.ai\/video/);
   assert.match(motion, /budget:"0"/);
-  assert.match(motion, /image\.pollinations\.ai\/prompt/);
+  assert.match(motion, /fetch\("\/api\/image-generate"/);
 });
 
 
