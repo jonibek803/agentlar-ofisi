@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+
+const server = fs.readFileSync(new URL("../server.js", import.meta.url), "utf8");
+const app = fs.readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+
+test("server exposes nine specialist roles including BOSS", () => {
+  const roles = server.match(/^\s+"[^"]+—[^"]+",?$/gm) || [];
+  assert.equal(roles.length, 9);
+  assert.match(html, /9 ta AI agent/);
+});
+
+test("agent tasks run as background jobs with status polling", () => {
+  assert.match(server, /runTeam\(message, progress/);
+  assert.match(server, /url\.pathname\.startsWith\("\/api\/jobs\/"\)/);
+  assert.match(app, /\/api\/jobs\//);
+  assert.match(app, /state\.status === "completed"/);
+  assert.match(app, /state\.status === "failed"/);
+});
+
+test("long-running tasks report progress", () => {
+  assert.match(server, /onProgress\(\{ current: i, total: agents\.length - 1, agent: agents\[i\] \}\)/);
+  assert.match(app, /state\.progress\.agent/);
+});
+
+test("API validates task size and limits concurrent jobs", () => {
+  assert.match(server, /message\.length > 6000/);
+  assert.match(server, /activeJobs >= 2/);
+  assert.match(server, /bodyTooLarge/);
+});
+
+test("temporary Gemini failures are retried", () => {
+  assert.match(server, /RESOURCE_EXHAUSTED/);
+  assert.match(server, /attempt === 2/);
+});
+
+test("UI inserts model output as text, not raw HTML", () => {
+  assert.match(app, /item\.textContent = text/);
+  assert.doesNotMatch(app, /\.innerHTML\s*=/);
+});
