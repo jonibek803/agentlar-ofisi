@@ -488,11 +488,11 @@ const server = http.createServer(async (req, res) => {
           if (!(mimeType.startsWith("image/") || ["video/mp4", "video/webm", "video/quicktime", "video/x-flv", "video/mpeg", "video/mpg", "video/avi", "video/x-msvideo", "video/wmv", "video/3gpp"].includes(mimeType))) throw new Error("Bu rasm yoki video formati qo‘llab-quvvatlanmaydi.");
           if (!data || !/^[A-Za-z0-9+/]+=*$/.test(data)) throw new Error("Media fayl formati noto‘g‘ri.");
           const size = Buffer.from(data, "base64").length;
-          if (size > 25 * 1024 * 1024) throw new Error("Har bir fayl 20 MB dan kichik bo‘lishi kerak.");
+          if (size > 25 * 1024 * 1024) throw new Error("Har bir fayl 25 MB dan kichik bo‘lishi kerak.");
           totalBytes += size;
           return { name: String(file.name || "media").slice(0, 150), mimeType, data };
         });
-        if (totalBytes > 50 * 1024 * 1024) throw new Error("Barcha fayllar jami 40 MB dan oshmasligi kerak.");
+        if (totalBytes > 50 * 1024 * 1024) throw new Error("Barcha fayllar jami 50 MB dan oshmasligi kerak.");
         if (message.length > 6000) throw new Error("Vazifa 6000 belgidan oshmasligi kerak.");
 
         const now = Date.now();
