@@ -30,6 +30,16 @@ function showAgentResults(steps) {
     const body = document.createElement("p");
     body.textContent = step.result || "Natija yo‘q";
     card.append(summary, body);
+    (step.sources || []).forEach(source => {
+      if (!source.url || !/^https?:\\/\\//i.test(source.url)) return;
+      const link = document.createElement("a");
+      link.href = source.url;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      link.className = "source-link";
+      link.textContent = "Manba: " + (source.title || source.url);
+      card.appendChild(link);
+    });
     panel.appendChild(card);
   });
   messages.appendChild(panel);
@@ -104,6 +114,9 @@ form.addEventListener("submit", async (event) => {
     notice.remove();
     addMessage(data.reply || "Yakuniy javob olinmadi.", "bot");
     if (Array.isArray(data.steps)) showAgentResults(data.steps);
+    if (Array.isArray(data.sources) && data.sources.length) {
+      addMessage("Tadqiqot agenti internetdan " + data.sources.length + " ta manba topdi. Manbalar agentlar hisobotida ko‘rsatilgan.", "bot");
+    }
   } catch (error) {
     notice.textContent = "Xatolik: " + error.message;
   } finally {
