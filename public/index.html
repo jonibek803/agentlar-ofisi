@@ -1,34 +1,45 @@
-
 <!doctype html>
 <html lang="uz">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080e1b">
 <title>Agentlar Ofisi</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
 <main class="app">
 <header class="topbar">
-<div class="brand">
-<div class="logo">A</div>
-<div><h1>AGENTLAR OFISI</h1><p>AI boshqaruv markazi</p></div>
-</div>
-<span id="status" class="status">Ulanmoqda...</span>
+  <div class="brand"><div class="logo">A</div><div><h1>AGENTLAR OFISI</h1><p>Bulutli AI boshqaruv markazi</p></div></div>
+  <span id="status" class="status">Server tekshirilmoqda...</span>
 </header>
 <section class="hero">
-<div class="eyebrow">BOSH DIREKTOR • AI BOSS</div>
-<h2>Salom. Men sizning<br><span>AI BOSS</span>ingizman.</h2>
-<p>Vazifangizni yozing. Men uni tahlil qilib, sizga yordam beraman.</p>
+  <div class="eyebrow">BOSH DIREKTOR • AI BOSS</div>
+  <h2>Vazifa bering.<br><span>Jamoa ishlasin.</span></h2>
+  <p>BOSS vazifani 8 ta mutaxassis agentga taqsimlaydi va yakuniy natijani jamlaydi.</p>
 </section>
-<section id="messages" class="messages">
-<div class="message bot">Assalomu alaykum! Bugun qanday vazifani boshlaymiz?</div>
+<section class="team">
+  <div class="section-head"><div><span class="eyebrow">SIZNING JAMOANGIZ</span><h3>9 ta AI agent</h3></div><span id="team-count" class="count">9 / 9</span></div>
+  <div id="agents" class="agents">
+    <div class="agent"><span class="agent-dot"></span><div><b>BOSS</b><small>Vazifa boshqaruvi</small></div></div>
+    <div class="agent"><span class="agent-dot"></span><div><b>Reja agenti</b><small>Ish rejalash</small></div></div>
+    <div class="agent"><span class="agent-dot"></span><div><b>Tadqiqot agenti</b><small>Ma’lumot tahlili</small></div></div>
+    <div class="agent"><span class="agent-dot"></span><div><b>Tahlilchi agent</b><small>Xulosa va tekshiruv</small></div></div>
+    <div class="agent"><span class="agent-dot"></span><div><b>Dasturchi agent</b><small>Texnik yechimlar</small></div></div>
+    <div class="agent"><span class="agent-dot"></span><div><b>Dizayner agenti</b><small>Vizual yechimlar</small></div></div>
+    <div class="agent"><span class="agent-dot"></span><div><b>Marketing agenti</b><small>Marketing strategiya</small></div></div>
+    <div class="agent"><span class="agent-dot"></span><div><b>Ijro agenti</b><small>Amaliy harakatlar</small></div></div>
+    <div class="agent"><span class="agent-dot"></span><div><b>Loyiha menejeri</b><small>Muddat va nazorat</small></div></div>
+  </div>
+</section>
+<section id="messages" class="messages" aria-live="polite">
+  <div class="message bot">Assalomu alaykum! Vazifangizni yozing — jamoa uni bosqichma-bosqich ko‘rib chiqadi.</div>
 </section>
 <form id="chat" class="chat">
-<input id="message" type="text" placeholder="BOSSga vazifa bering..." required>
-<button type="submit">Yuborish ↑</button>
+  <input id="message" type="text" placeholder="BOSSga vazifa bering..." autocomplete="off" required>
+  <button type="submit">Boshlash ↑</button>
 </form>
-<footer>AGENTLAR OFISI • SIZNING SHAXSIY AI JAMOANGIZ</footer>
+<footer>AGENTLAR OFISI • AI JAMOA • 24/7 BULUTLI XIZMAT</footer>
 </main>
 <script src="/app.js"></script>
 </body>
