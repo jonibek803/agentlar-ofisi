@@ -1,3 +1,60 @@
+const loginScreen = document.getElementById("login-screen");
+const loginForm = document.getElementById("login-form");
+const loginPassword = document.getElementById("login-password");
+const loginError = document.getElementById("login-error");
+const loginButton = document.getElementById("login-button");
+const appRoot = document.getElementById("app");
+const logoutButton = document.getElementById("logout");
+
+async function bootSession() {
+  try {
+    const response = await fetch("/api/session", { cache: "no-store" });
+    const session = await response.json();
+    if (!session.loginConfigured) {
+      loginError.textContent = "Serverda ADMIN_PASSWORD sozlanmagan. Render muhitiga administrator parolini qo‘shish kerak.";
+      return;
+    }
+    if (session.authenticated) {
+      loginScreen.hidden = true;
+      appRoot.hidden = false;
+      loadAgents();
+      checkStatus();
+    }
+  } catch {
+    loginError.textContent = "Server bilan aloqa yo‘q. Birozdan keyin qayta urinib ko‘ring.";
+  }
+}
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  loginButton.disabled = true;
+  loginButton.textContent = "Tekshirilmoqda…";
+  loginError.textContent = "";
+  try {
+    const response = await fetch("/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ password: loginPassword.value })
+    });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || "Kirish amalga oshmadi.");
+    loginPassword.value = "";
+    await bootSession();
+  } catch (error) {
+    loginError.textContent = error.message;
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = "Kirish";
+  }
+});
+
+logoutButton.addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST" });
+  appRoot.hidden = true;
+  loginScreen.hidden = false;
+  loginPassword.focus();
+});
+
 const form = document.getElementById("chat");
 const input = document.getElementById("message");
 const messages = document.getElementById("messages");
