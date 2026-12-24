@@ -199,6 +199,5 @@ form.addEventListener("submit", async (event) => {
   }
 });
 
-loadAgents();
-checkStatus();
-setInterval(checkStatus, 60000);
+bootSession();
+setInterval(() => { if (!appRoot.hidden) checkStatus(); }, 60000);
