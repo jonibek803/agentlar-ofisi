@@ -1,6 +1,6 @@
 
 import http from "node:http";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHmac, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -8,8 +8,62 @@ import { GoogleGenAI } from "@google/genai";
 
 const PORT = process.env.PORT || 3000;
 const KEY = process.env.GEMINI_API_KEY;
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
+const SESSION_SECRET = process.env.SESSION_SECRET || ADMIN_PASSWORD;
 const MODEL = "gemini-3.5-flash-lite";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+
+
+const loginAttempts = new Map();
+const SESSION_COOKIE = "ofis_session";
+const SESSION_TTL = 12 * 60 * 60 * 1000;
+
+function signSession(payload) {
+  return createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
+}
+function validSession(req) {
+  if (!ADMIN_PASSWORD || !SESSION_SECRET) return false;
+  const cookie = req.headers.cookie || "";
+  const match = cookie.split(";").map(v => v.trim()).find(v => v.startsWith(SESSION_COOKIE + "="));
+  if (!match) return false;
+  const token = decodeURIComponent(match.slice(SESSION_COOKIE.length + 1));
+  const [payload, signature] = token.split(".");
+  if (!payload || !signature) return false;
+  const expected = signSession(payload);
+  const a = Buffer.from(signature);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    return Number.isFinite(data.exp) && data.exp > Date.now();
+  } catch { return false; }
+}
+function setSessionCookie(res) {
+  const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_TTL })).toString("base64url");
+  const token = payload + "." + signSession(payload);
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.setHeader("Set-Cookie", SESSION_COOKIE + "=" + encodeURIComponent(token) + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200" + secure);
+}
+function clearSessionCookie(res) {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  res.setHeader("Set-Cookie", SESSION_COOKIE + "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" + secure);
+}
+function readJson(req, limit = 20000) {
+  return new Promise((resolve, reject) => {
+    let body = "";
+    let tooLarge = false;
+    req.on("data", chunk => {
+      if (body.length + chunk.length > limit) { tooLarge = true; return; }
+      body += chunk;
+    });
+    req.on("end", () => {
+      if (tooLarge) return reject(Object.assign(new Error("So‘rov juda katta."), { statusCode: 413 }));
+      try { resolve(JSON.parse(body || "{}")); }
+      catch { reject(new Error("So‘rov formati noto‘g‘ri.")); }
+    });
+    req.on("error", reject);
+  });
+}
 
 const jobs = new Map();
 
@@ -91,24 +145,66 @@ Barcha natijalarni birlashtir. Bajarilgan va faqat tavsiya qilingan ishlarni alo
 }
 
 const server = http.createServer(async (req, res) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  const url = new URL(req.url, "http://localhost");
 
-  if (req.method === "OPTIONS") {
-    res.writeHead(204);
-    return res.end();
+  if (url.pathname === "/api/login" && req.method === "POST") {
+    if (!ADMIN_PASSWORD) {
+      res.writeHead(503, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ error: "Kirish paroli serverda sozlanmagan. Render muhitida ADMIN_PASSWORD kiriting." }));
+    }
+    const ip = req.headers["x-forwarded-for"]?.split(",")[0]?.trim() || req.socket.remoteAddress || "unknown";
+    const attempt = loginAttempts.get(ip) || { count: 0, until: 0 };
+    if (attempt.until > Date.now() && attempt.count >= 5) {
+      res.writeHead(429, { "Content-Type": "application/json; charset=utf-8", "Retry-After": String(Math.ceil((attempt.until - Date.now()) / 1000)) });
+      return res.end(JSON.stringify({ error: "Ko‘p urinish bo‘ldi. 15 daqiqadan keyin qayta urinib ko‘ring." }));
+    }
+    try {
+      const payload = await readJson(req, 3000);
+      const supplied = typeof payload.password === "string" ? payload.password : "";
+      const a = Buffer.from(supplied);
+      const b = Buffer.from(ADMIN_PASSWORD);
+      const ok = a.length === b.length && timingSafeEqual(a, b);
+      if (!ok) {
+        const next = attempt.until > Date.now() ? attempt : { count: 0, until: Date.now() + 15 * 60 * 1000 };
+        next.count++;
+        loginAttempts.set(ip, next);
+        res.writeHead(401, { "Content-Type": "application/json; charset=utf-8" });
+        return res.end(JSON.stringify({ error: "Parol noto‘g‘ri." }));
+      }
+      loginAttempts.delete(ip);
+      setSessionCookie(res);
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+      return res.end(JSON.stringify({ authenticated: true }));
+    } catch (error) {
+      res.writeHead(error.statusCode || 400, { "Content-Type": "application/json; charset=utf-8" });
+      return res.end(JSON.stringify({ error: error.message }));
+    }
   }
 
-  const url = new URL(req.url, "http://localhost");
+  if (url.pathname === "/api/session" && req.method === "GET") {
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ authenticated: validSession(req), loginConfigured: !!ADMIN_PASSWORD }));
+  }
+
+  if (url.pathname === "/api/logout" && req.method === "POST") {
+    clearSessionCookie(res);
+    res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+    return res.end(JSON.stringify({ authenticated: false }));
+  }
 
   if (url.pathname === "/api/health") {
     res.writeHead(200, { "Content-Type": "application/json" });
     return res.end(JSON.stringify({
       status: "online",
       ai: !!KEY,
+      loginConfigured: !!ADMIN_PASSWORD,
       agents: agents.length
     }));
+  }
+
+  if (url.pathname.startsWith("/api/") && !["/api/health", "/api/session", "/api/login", "/api/logout"].includes(url.pathname) && !validSession(req)) {
+    res.writeHead(401, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify({ error: "Kirish talab qilinadi. Avval administrator paroli bilan kiring." }));
   }
 
   if (url.pathname === "/api/agents") {
