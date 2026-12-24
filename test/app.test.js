@@ -138,7 +138,7 @@ test("free local motion studio is available without external media API", () => {
 
 
 test("video generation starts independently from agent completion", () => {
-  assert.match(app, /if\(mediaIntent\)addExternalMediaHelp\(mediaIntent,message\);try\{/);
+  assert.match(app, /if\(!r\.ok\)throw Error\(started\.error\|\|"Server xatosi"\);if\(mediaIntent\)addExternalMediaHelp\(mediaIntent,message\);const result=await pollJob/);
   assert.doesNotMatch(app, /addTextMessage\(result\.reply\|\|"Javob olinmadi\.","bot"\);if\(mediaIntent\)addExternalMediaHelp/);
   assert.match(app, /const model=entry\.id\|\|entry\.name\|\|entry\.model/);
   assert.match(app, /allowed_durations/);
