@@ -94,6 +94,9 @@ test("larger media uploads are configured", () => {
   assert.ok(server.includes("80 * 1024 * 1024"));
   assert.ok(server.includes("25 * 1024 * 1024"));
   assert.ok(server.includes("50 * 1024 * 1024"));
+  assert.match(server, /Har bir fayl 25 MB/);
+  assert.match(server, /Barcha fayllar jami 50 MB/);
+  assert.match(app, /25 MB dan katta/);
   assert.ok(app.includes("MAX_FILE=25*1024*1024"));
   assert.ok(html.includes("har biri 25 MB, jami 50 MB gacha"));
   assert.match(server, /https:\/\/aihorde\.net\/api\/v2\/generate\/async/);
