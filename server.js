@@ -26,7 +26,9 @@ function validSession(req) {
   const cookie = req.headers.cookie || "";
   const match = cookie.split(";").map(v => v.trim()).find(v => v.startsWith(SESSION_COOKIE + "="));
   if (!match) return false;
-  const token = decodeURIComponent(match.slice(SESSION_COOKIE.length + 1));
+  let token;
+  try { token = decodeURIComponent(match.slice(SESSION_COOKIE.length + 1)); }
+  catch { return false; }
   const [payload, signature] = token.split(".");
   if (!payload || !signature) return false;
   const expected = signSession(payload);
@@ -41,7 +43,7 @@ function validSession(req) {
 function setSessionCookie(res) {
   const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_TTL })).toString("base64url");
   const token = payload + "." + signSession(payload);
-  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const secure = "; Secure";
   res.setHeader("Set-Cookie", SESSION_COOKIE + "=" + encodeURIComponent(token) + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200" + secure);
 }
 function clearSessionCookie(res) {
