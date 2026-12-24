@@ -1,5 +1,6 @@
 
 import http from "node:http";
+import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -9,6 +10,8 @@ const PORT = process.env.PORT || 3000;
 const KEY = process.env.GEMINI_API_KEY;
 const MODEL = "gemini-3.5-flash-lite";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
+
+const jobs = new Map();
 
 const agents = [
   "BOSS — vazifani boshqarish va yakuniy nazorat",
@@ -139,20 +142,27 @@ const server = http.createServer(async (req, res) => {
         if (!message) throw new Error("Vazifa yozilmagan");
         if (message.length > 6000) throw new Error("Vazifa 6000 belgidan oshmasligi kerak.");
 
-        const result = await runTeam(message);
+        const jobId = randomUUID();
+        jobs.set(jobId, { status: "running", createdAt: Date.now() });
+        res.writeHead(202, { "Content-Type": "application/json; charset=utf-8" });
+        res.end(JSON.stringify({ jobId, status: "running" }));
 
-        res.writeHead(200, {
-          "Content-Type": "application/json; charset=utf-8"
-        });
-        res.end(JSON.stringify(result));
+        runTeam(message)
+          .then(result => jobs.set(jobId, { status: "completed", result, createdAt: Date.now() }))
+          .catch(error => jobs.set(jobId, { status: "failed", error: error.message || "Noma’lum xatolik", createdAt: Date.now() }));
       } catch (error) {
-        res.writeHead(500, {
-          "Content-Type": "application/json; charset=utf-8"
-        });
+        res.writeHead(400, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ error: error.message }));
       }
     });
     return;
+  }
+
+  if (url.pathname.startsWith("/api/jobs/") && req.method === "GET") {
+    const jobId = url.pathname.slice("/api/jobs/".length);
+    const job = jobs.get(jobId);
+    res.writeHead(job ? 200 : 404, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+    return res.end(JSON.stringify(job || { error: "Vazifa topilmadi yoki server qayta ishga tushgan." }));
   }
 
   const requested = url.pathname === "/"
