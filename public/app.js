@@ -76,7 +76,7 @@ async function generateChatVideo(prompt,notice){
     const pd=await pr.json();
     if(typeof pd.prompt!=="string"||!pd.prompt.trim())throw Error("Video uchun sahna rejasi tayyorlanmadi.");
     optimizedPrompt=pd.prompt.trim();
-    if(!chatPollenToken)throw Error("Sahna rejasi tayyor. Lekin haqiqiy AI video modeli uchun Pollinations hisobida ishlaydigan bepul kvota/Quest balansi kerak. Hozir mavjud bo‘lmagani sababli soxta, faqat yozuvlardan iborat video chiqarmadim.");
+    if(!chatPollenToken){if(notice){notice.textContent="Haqiqiy AI video uchun avval Pollinations hisobini ulash kerak. Bepul model va kvota mavjudligi xizmat hisobiga bog‘liq. ";const link=document.createElement("a");link.href="/motion-studio.html";link.textContent="AI video xizmatini ulash";link.style.color="var(--accent,#8ab4ff)";link.style.textDecoration="underline";notice.append(link);return}throw Error("Pollinations hisobi ulanmagan. Motion Studio orqali ulab ko‘ring.");}
     if(notice)notice.textContent="Bepul AI video modeli tekshirilmoqda…";
     const mr=await fetch("https://gen.pollinations.ai/video/models?free=true&limit=10",{headers:{Authorization:"Bearer "+chatPollenToken}});
     if(!mr.ok){let msg="HTTP "+mr.status;try{const er=await mr.json();msg=er.error?.message||er.message||msg}catch{}throw Error("AI video xizmati hozir mavjud emas: "+msg)}
