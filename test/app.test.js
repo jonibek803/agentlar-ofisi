@@ -95,9 +95,19 @@ test("larger media uploads are configured", () => {
   assert.match(app, /https:\/\/image\.pollinations\.ai\/prompt/);
   assert.match(app, /gen\.pollinations\.ai\/video/);
   assert.doesNotMatch(app, /location\.href="https:\/\/enter\.pollinations\.ai\/authorize/);
-  assert.match(app, /Professional motion-design video render qilinmoqda/);
+  assert.match(app, /Sahna rejasi tayyor/);
+  assert.doesNotMatch(app, /generateFreeMotionVideo/);
+  assert.match(app, /So‘rovdagi gaplarni ekranga yoziladigan matn deb/);
   assert.match(app, /detectMediaIntent/);
   assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
+});
+
+test("AI video prompts are semantically expanded and fake text-only fallback is disabled", () => {
+  assert.match(server, /So‘rovdagi gaplarni ekranga yoziladigan matn deb/);
+  assert.match(server, /4 ta izchil kadr/);
+  assert.match(app, /\/api\/video-prompt/);
+  assert.match(app, /soxta, faqat yozuvlardan iborat video chiqarmadim/);
+  assert.doesNotMatch(app, /generateFreeMotionVideo/);
 });
 
 test("AI video output is validated and long jobs are polled", () => {
