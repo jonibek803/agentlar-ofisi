@@ -97,6 +97,7 @@ async function saveJob(jobId, job) {
   if (!HAS_SUPABASE) return;
   const row = {
     id: jobId,
+    message: job.message || null,
     status: job.status,
     progress: job.progress || null,
     result: job.result || null,
@@ -118,6 +119,7 @@ async function loadJob(jobId) {
   if (!Array.isArray(rows) || !rows.length) return null;
   const row = rows[0];
   let job = {
+    message: row.message,
     status: row.status,
     progress: row.progress,
     result: row.result,
@@ -316,7 +318,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         const jobId = randomUUID();
-        const initialJob = { status: "running", progress: { current: 0, total: agents.length - 1, agent: "Reja agenti" }, createdAt: now };
+        const initialJob = { status: "running", message, progress: { current: 0, total: agents.length - 1, agent: "Reja agenti" }, createdAt: now };
         try {
           await saveJob(jobId, initialJob);
         } catch (error) {
