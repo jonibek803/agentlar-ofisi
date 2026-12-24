@@ -139,6 +139,15 @@ test("free AI image generation uses the community image queue and returns a real
   assert.doesNotMatch(app, /image\.pollinations\.ai\/prompt/);
 });
 
+test("motion design requests generate an AI-image-based motion video in chat", () => {
+  assert.match(app, /return"motion"/);
+  assert.match(app, /async function generateChatMotionVideo/);
+  assert.match(app, /canvas\.captureStream\(30\)/);
+  assert.match(app, /new MediaRecorder/);
+  assert.match(app, /AI rasm asosidagi motion dizayn/);
+  assert.match(app, /kind==="motion"/);
+});
+
 test("AI video prompts are semantically expanded and fake text-only fallback is disabled", () => {
   assert.match(server, /So‘rovdagi gaplarni ekranga yoziladigan matn deb/);
   assert.match(server, /4 ta izchil kadr/);
