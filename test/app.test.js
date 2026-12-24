@@ -103,6 +103,17 @@ test("larger media uploads are configured", () => {
   assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
 });
 
+test("Motion Studio uses AI-generated image backgrounds with cinematic camera movement", () => {
+  const studio = fs.readFileSync(new URL("../public/motion-studio.js", import.meta.url), "utf8");
+  const page = fs.readFileSync(new URL("../public/motion-studio.html", import.meta.url), "utf8");
+  assert.match(studio, /fetch\("\/api\/image-generate"/);
+  assert.match(studio, /api\/image-jobs/);
+  assert.match(studio, /const panX=/);
+  assert.match(studio, /ctx\.drawImage\(photo/);
+  assert.match(page, /AI RASM ONLAYN/);
+  assert.doesNotMatch(studio, /image\.pollinations\.ai\/prompt/);
+});
+
 test("free AI image generation uses the community image queue and returns a real image URL", () => {
   assert.match(server, /url\.pathname === "\/api\/image-generate"/);
   assert.match(server, /https:\/\/aihorde\.net\/api\/v2\/generate\/async/);
