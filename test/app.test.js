@@ -94,3 +94,15 @@ test("larger media uploads are configured", () => {
   assert.match(app, /https:\/\/labs\.google\/fx\/tools\/flow/);
   assert.match(app, /rasm\\s\+yarat/);
 });
+
+test("free local motion studio is available without external media API", () => {
+  const studio = fs.readFileSync(new URL("../public/motion-studio.html", import.meta.url), "utf8");
+  const motion = fs.readFileSync(new URL("../public/motion-studio.js", import.meta.url), "utf8");
+  assert.match(app, /\/motion-studio\.html/);
+  assert.match(studio, /id="stage"/);
+  assert.match(studio, /9:16 — Reels/);
+  assert.match(studio, /Video yaratish/);
+  assert.match(motion, /canvas\.captureStream\(30\)/);
+  assert.match(motion, /new MediaRecorder/);
+  assert.match(motion, /agentlar-ofisi-motion\.webm/);
+});
