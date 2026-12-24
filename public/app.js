@@ -44,14 +44,40 @@ function setWorking(active) {
   teamCount.textContent = active ? "ISH JARAYONIDA" : "9 / 9";
 }
 
+async function loadAgents() {
+  try {
+    const response = await fetch("/api/agents", { cache: "no-store" });
+    if (!response.ok) throw new Error("Agentlar ro‘yxati olinmadi");
+    const data = await response.json();
+    const list = Array.isArray(data.agents) ? data.agents : [];
+    agentsBox.replaceChildren();
+    list.forEach((name) => {
+      const card = document.createElement("div");
+      card.className = "agent";
+      const dot = document.createElement("span");
+      dot.className = "agent-dot";
+      const details = document.createElement("div");
+      const title = document.createElement("b");
+      title.textContent = name.split("—")[0].trim();
+      const subtitle = document.createElement("small");
+      subtitle.textContent = name.includes("—") ? name.split("—").slice(1).join("—").trim() : "AI mutaxassis";
+      details.append(title, subtitle);
+      card.append(dot, details);
+      agentsBox.appendChild(card);
+    });
+    teamCount.textContent = `${list.length} / 9`;
+  } catch {
+    teamCount.textContent = "RO‘YXAT YO‘Q";
+  }
+}
+
 async function checkStatus() {
   try {
     const response = await fetch("/api/health", { cache: "no-store" });
     if (!response.ok) throw new Error("Server javob bermadi");
     const data = await response.json();
-    statusText.textContent = data.ai ? "Gemini AI ulangan" : "API kalit topilmadi";
+    statusText.textContent = data.ai ? "API kaliti sozlangan" : "API kalit topilmadi";
     statusText.classList.toggle("online", !!data.ai);
-    teamCount.textContent = `${data.agents || 0} / 9`;
   } catch {
     statusText.textContent = "Server bilan aloqa yo‘q";
     statusText.classList.remove("online");
@@ -65,7 +91,7 @@ form.addEventListener("submit", async (event) => {
   addMessage(message, "user");
   input.value = "";
   setWorking(true);
-  addMessage("BOSS vazifani jamoaga taqsimlamoqda. Agentlar navbat bilan ishlayapti…", "bot");
+  const notice = addMessage("BOSS vazifani jamoaga taqsimlamoqda. Agentlar navbat bilan ishlayapti…", "bot");
 
   try {
     const response = await fetch("/api/boss", {
@@ -75,16 +101,16 @@ form.addEventListener("submit", async (event) => {
     });
     const data = await response.json();
     if (!response.ok) throw new Error(data.error || "Server xatosi");
-    const notice = messages.querySelector(".message.bot:last-of-type");
-    if (notice && notice.textContent.startsWith("BOSS vazifani")) notice.remove();
+    notice.remove();
     addMessage(data.reply || "Yakuniy javob olinmadi.", "bot");
     if (Array.isArray(data.steps)) showAgentResults(data.steps);
   } catch (error) {
-    addMessage("Xatolik: " + error.message, "bot");
+    notice.textContent = "Xatolik: " + error.message;
   } finally {
     setWorking(false);
   }
 });
 
+loadAgents();
 checkStatus();
 setInterval(checkStatus, 60000);
