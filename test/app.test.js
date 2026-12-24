@@ -135,3 +135,12 @@ test("free local motion studio is available without external media API", () => {
   assert.match(motion, /budget:"0"/);
   assert.match(motion, /image\.pollinations\.ai\/prompt/);
 });
+
+
+test("video generation starts independently from agent completion", () => {
+  assert.match(app, /if\(mediaIntent\)addExternalMediaHelp\(mediaIntent,message\);try\{/);
+  assert.doesNotMatch(app, /addTextMessage\(result\.reply\|\|"Javob olinmadi\.","bot"\);if\(mediaIntent\)addExternalMediaHelp/);
+  assert.match(app, /const model=entry\.id\|\|entry\.name\|\|entry\.model/);
+  assert.match(app, /allowed_durations/);
+  assert.match(app, /tashlab ber/);
+});
