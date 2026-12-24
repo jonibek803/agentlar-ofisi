@@ -22,7 +22,7 @@ test("agent tasks run as background jobs with status polling", () => {
 });
 
 test("long-running tasks report progress", () => {
-  assert.match(server, /onProgress\(\{ current: 1, total: 1, agent: agents\[0\] \}\)/);
+  assert.match(server, /onProgress\(\{ current: 1, total, agent: "Reja agenti"/);\n  assert.match(server, /specialists\.length/);\n  assert.match(server, /BOSS — yakuniy nazorat/);
   assert.match(app, /d\.progress\.current/);
 });
 
@@ -92,7 +92,7 @@ test("larger media uploads are configured", () => {
   assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
   assert.match(app, /https:\/\/image\.pollinations\.ai\/prompt/);
   assert.match(app, /Motion Studio’da AI video yaratish/);
-  assert.match(app, /rasm\\s\+yarat/);
+  assert.match(app, /detectMediaIntent/);\n  assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
 });
 
 test("free local motion studio is available without external media API", () => {
