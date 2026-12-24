@@ -54,7 +54,7 @@ function showChatVideo(result,notice){
   if(notice)notice.replaceWith(wrap);else messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"});
 }
 function motionLines(ctx,text,maxWidth,maxLines=4){
-  const words=String(text||"").replace(/https?:\\/\\/\\S+/g,"").trim().split(/\\s+/),lines=[];let line="";
+  const words=String(text||"").replace(/https?:\/\/\S+/g,"").trim().split(/\s+/),lines=[];let line="";
   for(const word of words){const test=line?line+" "+word:word;if(ctx.measureText(test).width>maxWidth&&line){lines.push(line);line=word}else line=test}
   if(line)lines.push(line);
   if(lines.length>maxLines){lines.length=maxLines;lines[maxLines-1]=lines[maxLines-1].replace(/[.,;:!?]?$/,"")+"…"}
@@ -74,7 +74,7 @@ async function generateFreeMotionVideo(prompt,notice){
   const stream=canvas.captureStream(30),types=["video/mp4;codecs=h264","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
   const mimeType=types.find(t=>MediaRecorder.isTypeSupported?.(t))||"";
   let recorder;try{recorder=mimeType?new MediaRecorder(stream,{mimeType,videoBitsPerSecond:8000000}):new MediaRecorder(stream,{videoBitsPerSecond:8000000})}catch{stream.getTracks().forEach(t=>t.stop());throw Error("Bu brauzer video formatini eksport qila olmaydi.")}
-  const chunks=[],duration=11.5,start=performance.now(),raw=String(prompt||"Yangi g‘oya").replace(/https?:\\/\\/\\S+/g,"").trim();
+  const chunks=[],duration=11.5,start=performance.now(),raw=String(prompt||"Yangi g‘oya").replace(/https?:\/\/\S+/g,"").trim();
   const headline=raw.replace(/(9:?16|16:?9|1080p|4k|formatda|video yarat|rolik yarat|motion.?design)/ig,"").trim().slice(0,125)||"Yangi g‘oya";
   const colors=[["#071426","#123d57","#31d5df"],["#100d2b","#32205c","#a78bfa"],["#071c2b","#0b5260","#6df0d0"]];
   const lines=(()=>{ctx.font="900 92px Arial";return motionLines(ctx,headline,850,4)})();
