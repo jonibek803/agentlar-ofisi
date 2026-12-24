@@ -356,7 +356,7 @@ const server = http.createServer(async (req, res) => {
         if (!response.ok || !accepted.id) throw new Error(accepted.message || "Bepul rasm navbati so‘rovni qabul qilmadi (HTTP " + response.status + ").");
         const hordeId = String(accepted.id);
         let completed = false;
-        for (let attempt = 0; attempt < 180; attempt++) {
+        for (let attempt = 0; attempt < 450; attempt++) {
           const current = imageJobs.get(id);
           if (!current || current.status !== "running") return;
           imageJobs.set(id, { ...current, progress: "AI Horde navbatida rasm yaratilmoqda… (" + (attempt + 1) + "/180)" });
@@ -369,7 +369,7 @@ const server = http.createServer(async (req, res) => {
           if (check.faulted) throw new Error("Bepul rasm serveridagi ishchi vazifani bajara olmadi. Qayta urinib ko‘ring.");
           if (check.done) { completed = true; break; }
         }
-        if (!completed) throw new Error("Bepul rasm navbati 6 daqiqada tugamadi. Keyinroq urinib ko‘ring.");
+        if (!completed) throw new Error("Bepul rasm navbati 15 daqiqada tugamadi. Keyinroq urinib ko‘ring.");
         const resultResponse = await fetch("https://aihorde.net/api/v2/generate/status/" + encodeURIComponent(hordeId), {
           headers, signal: AbortSignal.timeout(15000)
         });
