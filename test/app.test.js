@@ -100,6 +100,14 @@ test("larger media uploads are configured", () => {
   assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
 });
 
+test("AI video output is validated and long jobs are polled", () => {
+  assert.match(app, /async function readGeneratedVideo/);
+  assert.match(app, /pollChatVideoJob/);
+  assert.match(app, /application\\/json/);
+  assert.match(app, /video\\//);
+  assert.match(app, /Videoni ochish \\/ saqlash/);
+  assert.match(server, /SameSite=Lax/);
+});
 test("free local motion studio is available without external media API", () => {
   const studio = fs.readFileSync(new URL("../public/motion-studio.html", import.meta.url), "utf8");
   const motion = fs.readFileSync(new URL("../public/motion-studio.js", import.meta.url), "utf8");
