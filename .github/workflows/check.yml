@@ -18,6 +18,8 @@ jobs:
           node-version: 20
       - name: Paketlarni o‘rnatish
         run: npm install
+      - name: Avtomatik testlar
+        run: npm test
       - name: Server va interfeys kodini tekshirish
         run: |
           node --check server.js
