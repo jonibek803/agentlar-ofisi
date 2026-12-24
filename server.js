@@ -116,13 +116,17 @@ async function loadJob(jobId) {
   const rows = await supabaseRequest("agent_jobs?id=eq." + encodeURIComponent(jobId) + "&select=*");
   if (!Array.isArray(rows) || !rows.length) return null;
   const row = rows[0];
-  const job = {
+  let job = {
     status: row.status,
     progress: row.progress,
     result: row.result,
     error: row.error,
     createdAt: Date.parse(row.created_at) || Date.now()
   };
+  if (job.status === "running") {
+    job = { status: "failed", error: "Server qayta ishga tushgan. Bu vazifa avtomatik davom ettirilmadi.", createdAt: job.createdAt };
+    await saveJob(jobId, job);
+  }
   jobs.set(jobId, job);
   return job;
 }
