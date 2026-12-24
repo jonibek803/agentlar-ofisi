@@ -90,7 +90,7 @@ test("larger media uploads are configured", () => {
   assert.ok(app.includes("MAX_FILE=20*1024*1024"));
   assert.ok(html.includes("har biri 20 MB, jami 40 MB gacha"));
   assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
-  assert.match(app, /https:\/\/enter\.pollinations\.ai\/play/);
+  assert.match(app, /https:\/\/image\.pollinations\.ai\/prompt/);
   assert.match(app, /https:\/\/labs\.google\/fx\/tools\/flow/);
   assert.match(app, /rasm\\s\+yarat/);
 });
@@ -113,5 +113,5 @@ test("free local motion studio is available without external media API", () => {
   assert.match(studio, /id="videoCaption"/);
   assert.match(studio, /Montajni eksport/);
   assert.match(motion, /getVideoStream/);
-  assert.match(motion, /playbackRate=speed/);
+  assert.match(motion, /playbackRate=speed/);\n  assert.match(motion, /enter\\.pollinations\\.ai\\/authorize/);\n  assert.match(motion, /gen\\.pollinations\\.ai\\/video/);\n  assert.match(motion, /budget:"0"/);\n  assert.match(motion, /image\\.pollinations\\.ai\\/prompt/);
 });
