@@ -144,6 +144,7 @@ test("motion design requests generate an AI-image-based motion video in chat", (
   assert.match(app, /async function generateChatMotionVideo/);
   assert.match(app, /canvas\.captureStream\(30\)/);
   assert.match(app, /new MediaRecorder/);
+  assert.match(app, /seconds=10/);
   assert.match(app, /AI rasm asosidagi motion dizayn/);
   assert.match(app, /kind==="motion"/);
 });
