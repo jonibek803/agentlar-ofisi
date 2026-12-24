@@ -133,7 +133,7 @@ async function generateChatMotionVideo(prompt,notice,container){
     if(!completed)throw Error("AI rasm navbati 15 daqiqada tugamadi.");
     const image=new Image();
     await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=()=>reject(Error("AI rasmni brauzerda ochib bo‘lmadi."));image.src="/api/image-jobs/"+encodeURIComponent(started.jobId)+"/file"});
-    const W=1080,H=1920,seconds=8,canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
+    const W=1080,H=1920,seconds=10,canvas=document.createElement("canvas");canvas.width=W;canvas.height=H;
     const ctx=canvas.getContext("2d");
     if(!ctx||!canvas.captureStream||!("MediaRecorder"in window)){
       const img=document.createElement("img");img.src=image.src;img.alt="AI sahna rasmi";img.style.width="100%";img.style.borderRadius="12px";
