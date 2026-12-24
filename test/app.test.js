@@ -92,7 +92,7 @@ test("larger media uploads are configured", () => {
   assert.ok(app.includes("MAX_FILE=20*1024*1024"));
   assert.ok(html.includes("har biri 20 MB, jami 40 MB gacha"));
   assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
-  assert.match(app, /https:\/\/image\.pollinations\.ai\/prompt/);
+  assert.match(server, /https:\/\/aihorde\.net\/api\/v2\/generate\/async/);
   assert.match(app, /gen\.pollinations\.ai\/video/);
   assert.doesNotMatch(app, /location\.href="https:\/\/enter\.pollinations\.ai\/authorize/);
   assert.match(app, /Sahna rejasi tayyor/);
@@ -101,6 +101,16 @@ test("larger media uploads are configured", () => {
   assert.match(app, /detectMediaIntent/);
   assert.match(app, /if\(mediaIntent\)\{notice\.remove\(\);addExternalMediaHelp\(mediaIntent,message\);return\}/);
   assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
+});
+
+test("free AI image generation uses the community image queue and returns a real image URL", () => {
+  assert.match(server, /url\.pathname === "\/api\/image-generate"/);
+  assert.match(server, /https:\/\/aihorde\.net\/api\/v2\/generate\/async/);
+  assert.match(server, /api\/v2\/generate\/check/);
+  assert.match(server, /api\/v2\/generate\/status/);
+  assert.match(server, /apikey": "0000000000"/);
+  assert.match(app, /fetch\("\/api\/image-generate"/);
+  assert.doesNotMatch(app, /image\.pollinations\.ai\/prompt/);
 });
 
 test("AI video prompts are semantically expanded and fake text-only fallback is disabled", () => {
