@@ -5,6 +5,7 @@ import fs from "node:fs";
 const server = fs.readFileSync(new URL("../server.js", import.meta.url), "utf8");
 const app = fs.readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
 const html = fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8");
+const schema = fs.readFileSync(new URL("../supabase/schema.sql", import.meta.url), "utf8");
 
 test("server exposes nine specialist roles including BOSS", () => {
   const roles = server.match(/^\s+"[^"]+—[^"]+",?$/gm) || [];
@@ -54,4 +55,15 @@ test("agent API is protected by administrator sessions", () => {
 test("public health endpoint does not expose the administrator password", () => {
   assert.match(server, /loginConfigured: !!ADMIN_PASSWORD/);
   assert.doesNotMatch(server, /password: ADMIN_PASSWORD/);
+});
+
+test("Supabase can persist job state outside server memory", () => {
+  assert.match(server, /SUPABASE_SERVICE_ROLE_KEY/);
+  assert.match(server, /async function saveJob/);
+  assert.match(server, /async function loadJob/);
+  assert.match(server, /agent_jobs/);
+  assert.match(server, /persistence: HAS_SUPABASE/);
+  assert.match(schema, /create table if not exists public\.agent_jobs/);
+  assert.match(schema, /enable row level security/);
+  assert.match(schema, /grant all on table public\.agent_jobs to service_role/);
 });
