@@ -147,17 +147,20 @@ const agents = [
   "Loyiha menejeri — muddat, ustuvorlik va yakuniy hisobot"
 ];
 
-async function ask(role, task, useSearch = false, useCode = false) {
+async function ask(role, task, useSearch = false, useCode = false, attachments = []) {
   if (!KEY) throw new Error("GEMINI_API_KEY kiritilmagan");
 
   const ai = new GoogleGenAI({ apiKey: KEY });
-  const contents = `Sen ${role}san. O'zbek tilida ishlagin.
+  const prompt = `Sen ${role}san. O'zbek tilida ishlagin.
 Vazifa: ${task}
 
 Faqat haqiqatda bajargan ishingni bildir.
 Internet yoki tashqi dasturdan foydalanmagan bo'lsang,
 foydalandim deb aytma. Natijani aniq va tushunarli yoz.
 ${useSearch ? "Google Search orqali internetdan dolzarb ma'lumot izla. Muhim faktlarni manbalar bilan asosla." : ""}`;
+  const contents = attachments.length
+    ? [{ role: "user", parts: [{ text: prompt }, ...attachments.map(file => ({ inlineData: { mimeType: file.mimeType, data: file.data } }))] }]
+    : prompt;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
@@ -186,7 +189,7 @@ ${useSearch ? "Google Search orqali internetdan dolzarb ma'lumot izla. Muhim fak
   throw new Error("Gemini javob bermadi. Keyinroq qayta urinib ko‘ring.");
 }
 
-async function runTeam(message, onProgress = () => {}) {
+async function runTeam(message, onProgress = () => {}, attachments = []) {
   // Bitta topshiriq uchun bitta Gemini so'rovi: API kvotasini tejaydi.
   await onProgress({ current: 1, total: 1, agent: agents[0] });
   const task = `Foydalanuvchi vazifasi: ${message}
@@ -203,7 +206,7 @@ Quyidagi mutaxassis rollarini bitta javob ichida qo'lla:
 
 Natijani o'zbek tilida bitta yaxlit, amaliy hisobot shaklida ber.
 Haqiqatan bajarilmagan tashqi amalni bajarildi deb ko'rsatma.`;
-  const output = await ask(agents[0], task);
+  const mediaNote = attachments.length ? `\n\nFoydalanuvchi ${attachments.length} ta media fayl biriktirdi. Ularni ko'rib chiq. Rasm/video mazmunini tavsifla, montaj yoki motion dizayn uchun aniq kadrma-kadr taklif ber. Faylni o'zgartirdim yoki yangi media yaratdim deb aytma — faqat tahlil va bajarish rejasini ber.` : "";\n  const output = await ask(agents[0], task + mediaNote, false, false, attachments);
   const steps = [{ agent: agents[0], result: output.text, sources: output.sources }];
   await onProgress({ current: 1, total: 1, agent: agents[0] });
   return { reply: output.text, steps, sources: output.sources || [] };
@@ -282,7 +285,7 @@ const server = http.createServer(async (req, res) => {
     let body = "";
     let bodyTooLarge = false;
     req.on("data", chunk => {
-      if (body.length + chunk.length > 20000) {
+      if (body.length + chunk.length > 24 * 1024 * 1024) {
         bodyTooLarge = true;
         return;
       }
@@ -302,6 +305,21 @@ const server = http.createServer(async (req, res) => {
           throw new Error("So‘rov formati noto‘g‘ri. Qayta urinib ko‘ring.");
         }
         const message = typeof payload.message === "string" ? payload.message.trim() : "";
+        const rawAttachments = Array.isArray(payload.attachments) ? payload.attachments : [];
+        if (!message && !rawAttachments.length) throw new Error("Vazifa matni yoki media fayl yuboring.");
+        if (rawAttachments.length > 4) throw new Error("Bir xabarda ko‘pi bilan 4 ta fayl yuborish mumkin.");
+        let totalBytes = 0;
+        const attachments = rawAttachments.map(file => {
+          const mimeType = typeof file?.mimeType === "string" ? file.mimeType : "";
+          const data = typeof file?.data === "string" ? file.data : "";
+          if (!(mimeType.startsWith("image/") || ["video/mp4", "video/webm", "video/quicktime"].includes(mimeType))) throw new Error("Faqat rasm yoki MP4, WebM, MOV video yuborish mumkin.");
+          if (!data || !/^[A-Za-z0-9+/]+=*$/.test(data)) throw new Error("Media fayl formati noto‘g‘ri.");
+          const size = Buffer.from(data, "base64").length;
+          if (size > 12 * 1024 * 1024) throw new Error("Har bir fayl 12 MB dan kichik bo‘lishi kerak.");
+          totalBytes += size;
+          return { name: String(file.name || "media").slice(0, 150), mimeType, data };
+        });
+        if (totalBytes > 16 * 1024 * 1024) throw new Error("Barcha fayllar jami 16 MB dan oshmasligi kerak.");
         if (!message) throw new Error("Vazifa yozilmagan");
         if (message.length > 6000) throw new Error("Vazifa 6000 belgidan oshmasligi kerak.");
 
@@ -327,12 +345,12 @@ const server = http.createServer(async (req, res) => {
         res.writeHead(202, { "Content-Type": "application/json; charset=utf-8" });
         res.end(JSON.stringify({ jobId, status: "running" }));
 
-        runTeam(message, async progress => {
+        runTeam(message || "Biriktirilgan media fayllarni tahlil qil.", async progress => {
           const current = jobs.get(jobId);
           if (current?.status === "running") {
             await saveJob(jobId, { ...current, progress });
           }
-        })
+        }, attachments)
           .then(async result => {
             await saveJob(jobId, { status: "completed", result, createdAt: Date.now() });
           })
