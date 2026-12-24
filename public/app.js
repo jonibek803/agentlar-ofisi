@@ -31,7 +31,7 @@ function showAgentResults(steps) {
     body.textContent = step.result || "Natija yo‘q";
     card.append(summary, body);
     (step.sources || []).forEach(source => {
-      if (!source.url || !/^https?:\\/\\//i.test(source.url)) return;
+      if (!source.url || !(source.url.startsWith("https://") || source.url.startsWith("http://"))) return;
       const link = document.createElement("a");
       link.href = source.url;
       link.target = "_blank";
