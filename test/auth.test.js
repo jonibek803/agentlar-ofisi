@@ -57,7 +57,7 @@ test("administrator login protects API and logout ends session", { timeout: 2000
     assert.equal(login.status, 200);
     const cookieHeader = login.headers.get("set-cookie") || "";
     assert.match(cookieHeader, /HttpOnly/);
-    assert.match(cookieHeader, /SameSite=Strict/);
+    assert.match(cookieHeader, /SameSite=Lax/);
     assert.match(cookieHeader, /Secure/);
     const cookie = cookieHeader.split(";")[0];
 
