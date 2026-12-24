@@ -309,8 +309,8 @@ const server = http.createServer(async (req, res) => {
       if (!brief) throw new Error("Video topshirig‘i bo‘sh.");
       const skill = fs.readFileSync(path.join(ROOT, "skills/motion-video/SKILL.md"), "utf8");
       const result = await ask("Motion Video Director — professional motion-design rejissyori",
-        skill + "\\n\\nFOYDALANUVCHI TOPSHIRIG‘I:\\n" + brief +
-        "\\n\\nFaqat video generatsiya modeli uchun bitta puxta inglizcha prompt qaytar. 9:16 vertikal Reels, aniq sahna harakati, kamera, yorug‘lik, kompozitsiya, rang, montaj ritmi va davomiylikni ko‘rsat. Foydalanuvchi bergan nom va matnni saqla. Rasm, poster yoki statik kadr so‘rama. Izoh, sarlavha yoki markdown qo‘shma.",
+        skill + "\n\nFOYDALANUVCHI TOPSHIRIG‘I:\n" + brief +
+        "\n\nFaqat video generatsiya modeli uchun bitta puxta inglizcha prompt qaytar. 9:16 vertikal Reels, aniq sahna harakati, kamera, yorug‘lik, kompozitsiya, rang, montaj ritmi va davomiylikni ko‘rsat. Foydalanuvchi bergan nom va matnni saqla. Rasm, poster yoki statik kadr so‘rama. Izoh, sarlavha yoki markdown qo‘shma.",
         false, false, []);
       res.writeHead(200, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
       return res.end(JSON.stringify({ prompt: result.text.trim() }));
