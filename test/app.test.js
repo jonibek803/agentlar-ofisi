@@ -86,11 +86,11 @@ test("media chat accepts image and video attachments for Gemini analysis", () =>
 });
 
 test("larger media uploads are configured", () => {
-  assert.ok(server.includes("60 * 1024 * 1024"));
-  assert.ok(server.includes("20 * 1024 * 1024"));
-  assert.ok(server.includes("40 * 1024 * 1024"));
-  assert.ok(app.includes("MAX_FILE=20*1024*1024"));
-  assert.ok(html.includes("har biri 20 MB, jami 40 MB gacha"));
+  assert.ok(server.includes("80 * 1024 * 1024"));
+  assert.ok(server.includes("25 * 1024 * 1024"));
+  assert.ok(server.includes("50 * 1024 * 1024"));
+  assert.ok(app.includes("MAX_FILE=25*1024*1024"));
+  assert.ok(html.includes("har biri 25 MB, jami 50 MB gacha"));
   assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
   assert.match(server, /https:\/\/aihorde\.net\/api\/v2\/generate\/async/);
   assert.match(app, /gen\.pollinations\.ai\/video/);
