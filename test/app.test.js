@@ -119,7 +119,7 @@ test("AI video prompts are semantically expanded and fake text-only fallback is 
   assert.match(server, /So‘rovdagi gaplarni ekranga yoziladigan matn deb/);
   assert.match(server, /4 ta izchil kadr/);
   assert.match(app, /\/api\/video-prompt/);
-  assert.match(app, /soxta, faqat yozuvlardan iborat video chiqarmadim/);
+  assert.match(app, /AI video xizmatini ulash/);
   assert.doesNotMatch(app, /generateFreeMotionVideo/);
 });
 
@@ -170,7 +170,7 @@ test("real AI video is used only when a free provider model and quota are availa
   assert.ok(app.includes("async function generateChatVideo"));
   assert.ok(app.includes("/video/models?free=true"));
   assert.ok(app.includes("if(!list.length)throw Error"));
-  assert.ok(app.includes("soxta, faqat yozuvlardan iborat video chiqarmadim"));
+  assert.ok(app.includes("AI video xizmatini ulash"));
   assert.doesNotMatch(app, /generateFreeMotionVideo/);
 });
 
