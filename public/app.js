@@ -65,7 +65,7 @@ async function generateFreeMotionVideo(prompt,notice){
   const stream=canvas.captureStream(24),types=["video/mp4;codecs=h264","video/mp4","video/webm;codecs=vp9","video/webm;codecs=vp8","video/webm"];
   const mimeType=types.find(t=>MediaRecorder.isTypeSupported?.(t))||"";
   let recorder;try{recorder=mimeType?new MediaRecorder(stream,{mimeType}):new MediaRecorder(stream)}catch{stream.getTracks().forEach(t=>t.stop());throw Error("Bu brauzer video formatini eksport qila olmaydi.")}
-  const chunks=[],duration=8,start=performance.now(),headline=String(prompt||"Yangi g‘oya").replace(/https?:\\/\\/\\S+/g,"").trim().slice(0,150)||"Yangi g‘oya";
+  const chunks=[],duration=8,start=performance.now(),headline=String(prompt||"Yangi g‘oya").replace(/https?:\/\/\S+/g,"").trim().slice(0,150)||"Yangi g‘oya";
   ctx.textAlign="center";ctx.textBaseline="middle";
   function frame(now){
     const t=Math.min(duration,(now-start)/1000),p=t/duration,w=canvas.width,h=canvas.height;
