@@ -1,57 +1,6 @@
-<!doctype html>
-<html lang="uz">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#080e1b">
-<title>Agentlar Ofisi</title>
-<link rel="stylesheet" href="/style.css?v=20261224-6">
-</head>
-<body>
-<section id="login-screen" class="login-screen">
-  <form id="login-form" class="login-card">
-    <div class="logo">A</div>
-    <div class="eyebrow">XAVFSIZ KIRISH</div>
-    <h1>AGENTLAR OFISI</h1>
-    <p>Davom etish uchun administrator parolini kiriting.</p>
-    <input id="login-password" type="password" placeholder="Administrator paroli" autocomplete="current-password" required>
-    <button id="login-button" type="submit">Kirish</button>
-    <div id="login-error" role="status"></div>
-  </form>
-</section>
-<main class="app" id="app" hidden>
-<header class="topbar">
-  <div class="brand"><div class="logo">A</div><div><h1>AGENTLAR OFISI</h1><p>Bulutli AI boshqaruv markazi</p></div></div>
-  <div class="top-actions"><span id="status" class="status">Server tekshirilmoqda...</span><button id="logout" type="button">Chiqish</button></div>
-</header>
-<section class="hero">
-  <div class="eyebrow">BOSH DIREKTOR • AI BOSS</div>
-  <h2>Vazifa bering.<br><span>Jamoa ishlasin.</span></h2>
-  <p>BOSS vazifani 8 ta mutaxassis agentga taqsimlaydi va yakuniy natijani jamlaydi.</p><p class="note">Tadqiqot agenti Google Search orqali internetdan izlaydi. Dasturchi agent kodni xavfsiz hisoblash muhitida sinashi mumkin. Vazifalar qayta ishga tushishdan saqlanishi uchun Supabase ulanishi kerak. Bu hali GitHub, Telegram yoki boshqa akkauntlarda sizning nomingizdan amal bajarmaydi.</p>
-</section>
-<section class="team">
-  <div class="section-head"><div><span class="eyebrow">SIZNING JAMOANGIZ</span><h3>9 ta AI agent</h3></div><span id="team-count" class="count">9 / 9</span></div>
-  <div id="agents" class="agents">
-    <div class="agent"><span class="agent-dot"></span><div><b>BOSS</b><small>Vazifa boshqaruvi</small></div></div>
-    <div class="agent"><span class="agent-dot"></span><div><b>Reja agenti</b><small>Ish rejalash</small></div></div>
-    <div class="agent"><span class="agent-dot"></span><div><b>Tadqiqot agenti</b><small>Ma’lumot tahlili</small></div></div>
-    <div class="agent"><span class="agent-dot"></span><div><b>Tahlilchi agent</b><small>Xulosa va tekshiruv</small></div></div>
-    <div class="agent"><span class="agent-dot"></span><div><b>Dasturchi agent</b><small>Texnik yechimlar</small></div></div>
-    <div class="agent"><span class="agent-dot"></span><div><b>Dizayner agenti</b><small>Vizual yechimlar</small></div></div>
-    <div class="agent"><span class="agent-dot"></span><div><b>Marketing agenti</b><small>Marketing strategiya</small></div></div>
-    <div class="agent"><span class="agent-dot"></span><div><b>Ijro agenti</b><small>Amaliy harakatlar</small></div></div>
-    <div class="agent"><span class="agent-dot"></span><div><b>Loyiha menejeri</b><small>Muddat va nazorat</small></div></div>
-  </div>
-</section>
-<section id="messages" class="messages" aria-live="polite">
-  <div class="message bot">Assalomu alaykum! Vazifangizni yozing — jamoa uni bosqichma-bosqich ko‘rib chiqadi.</div>
-</section>
-<form id="chat" class="chat">
-  <input id="message" type="text" placeholder="BOSSga vazifa bering..." autocomplete="off" required>
-  <button type="submit">Boshlash ↑</button>
-</form>
-<footer>AGENTLAR OFISI • AI JAMOA • BULUTLI SERVER</footer>
-</main>
-<script src="/app.js?v=20261224-6"></script>
-</body>
-</html>
+<!doctype html><html lang="uz"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#080e1b"><title>Agentlar Ofisi</title><link rel="stylesheet" href="/style.css?v=20261224-7"></head><body>
+<section id="login-screen" class="login-screen"><form id="login-form" class="login-card"><div class="logo">A</div><div class="eyebrow">XAVFSIZ KIRISH</div><h1>AGENTLAR OFISI</h1><p>Davom etish uchun administrator parolini kiriting.</p><input id="login-password" type="password" placeholder="Administrator paroli" autocomplete="current-password" required><button id="login-button" type="submit">Kirish</button><div id="login-error" role="status"></div></form></section>
+<main class="app" id="app" hidden><header class="topbar"><div class="brand"><div class="logo">A</div><div><h1>AGENTLAR OFISI</h1><p>AI media chat</p></div></div><div class="top-actions"><span id="status" class="status">Server tekshirilmoqda...</span><button id="logout" type="button">Chiqish</button></div></header>
+<section class="chat-shell"><div class="chat-heading"><div><span class="eyebrow">BOSH DIREKTOR • AI BOSS</span><h2>Media chat</h2><p>Rasm yoki video yuboring, vazifangizni yozing.</p></div><div class="online-mark"><i></i> AI tayyor</div></div>
+<section id="messages" class="messages" aria-live="polite"><div class="message bot"><div class="sender">AGENTLAR OFISI</div>Assalomu alaykum! Bu yerga rasm yoki video yuborishingiz mumkin. Nima qilish kerakligini ham yozing.</div></section>
+<div id="attachment-preview" class="attachment-preview" hidden></div><form id="chat" class="chat"><input id="file-input" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple hidden><button id="attach-button" class="attach-button" type="button" aria-label="Rasm yoki video biriktirish" title="Rasm yoki video biriktirish">＋</button><input id="message" type="text" placeholder="Xabar yozing..." autocomplete="off"><button id="send-button" class="send-button" type="submit" aria-label="Yuborish">↑</button></form><div class="composer-hint">Rasm va video • Maksimal 4 ta fayl, har biri 12 MB gacha</div></section><footer>AGENTLAR OFISI • MEDIA CHAT</footer></main><script src="/app.js?v=20261224-7"></script></body></html>
