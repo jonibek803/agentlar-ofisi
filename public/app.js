@@ -109,8 +109,26 @@ form.addEventListener("submit", async (event) => {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ message })
     });
-    const data = await response.json();
-    if (!response.ok) throw new Error(data.error || "Server xatosi");
+    const started = await response.json();
+    if (!response.ok) throw new Error(started.error || "Server xatosi");
+    if (!started.jobId) throw new Error("Vazifa navbatga qo‘yilmadi.");
+
+    let data = null;
+    for (let attempt = 0; attempt < 450; attempt++) {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      const poll = await fetch("/api/jobs/" + encodeURIComponent(started.jobId), { cache: "no-store" });
+      const state = await poll.json();
+      if (!poll.ok) throw new Error(state.error || "Vazifa holatini olishda xatolik");
+      if (state.status === "completed") {
+        data = state.result;
+        break;
+      }
+      if (state.status === "failed") throw new Error(state.error || "Agentlar vazifani bajara olmadi.");
+      if (attempt % 5 === 4) {
+        notice.textContent = "Agentlar ishlayapti… Jarayon davom etmoqda, sahifani yopmang.";
+      }
+    }
+    if (!data) throw new Error("Vazifa 15 daqiqada yakunlanmadi. Keyinroq qayta urinib ko‘ring.");
     notice.remove();
     addMessage(data.reply || "Yakuniy javob olinmadi.", "bot");
     if (Array.isArray(data.steps)) showAgentResults(data.steps);
