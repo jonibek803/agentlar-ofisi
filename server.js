@@ -22,7 +22,7 @@ const agents = [
   "Loyiha menejeri — muddat, ustuvorlik va yakuniy hisobot"
 ];
 
-async function ask(role, task) {
+async function ask(role, task, useSearch = false) {
   if (!KEY) throw new Error("GEMINI_API_KEY kiritilmagan");
 
   const ai = new GoogleGenAI({ apiKey: KEY });
@@ -30,16 +30,23 @@ async function ask(role, task) {
 Vazifa: ${task}
 
 Faqat haqiqatda bajargan ishingni bildir.
-Internetga yoki tashqi dasturlarga kirmagan bo'lsang,
-kirganman deb aytma. Natijani aniq va tushunarli yoz.`;
+Internet yoki tashqi dasturdan foydalanmagan bo'lsang,
+foydalandim deb aytma. Natijani aniq va tushunarli yoz.
+${useSearch ? "Google Search orqali internetdan dolzarb ma'lumot izla. Muhim faktlarni manbalar bilan asosla." : ""}`;
 
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const response = await ai.models.generateContent({
         model: MODEL,
-        contents
+        contents,
+        ...(useSearch ? { config: { tools: [{ googleSearch: {} }] } } : {})
       });
-      return response.text || "Javob olinmadi.";
+      const chunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+      const sources = chunks
+        .map(item => item.web)
+        .filter(item => item?.uri)
+        .map(item => ({ title: item.title || item.uri, url: item.uri }));
+      return { text: response.text || "Javob olinmadi.", sources };
     } catch (error) {
       const detail = String(error?.message || error);
       const temporary = /503|UNAVAILABLE|overload|temporar/i.test(detail);
@@ -56,22 +63,24 @@ async function runTeam(message) {
   let context = `Foydalanuvchi vazifasi: ${message}`;
 
   for (let i = 1; i < agents.length; i++) {
-    const result = await ask(agents[i], `${context}
+    const isResearch = agents[i].startsWith("Tadqiqot agenti");
+    const output = await ask(agents[i], `${context}
 
 Oldingi agentlar natijalarini hisobga ol. O‘z roling doirasida aniq, amaliy natija ber.
-Agar internet yoki tashqi tizimga ulanmagan bo‘lsang, buni ochiq ayt.`);
-    steps.push({ agent: agents[i], result });
-    context += `\n\n${agents[i]} natijasi:\n${result}`;
+${isResearch ? "Internetdan Google Search orqali izlanish olib bor, topilgan manbalarni keltir." : "Tadqiqot agenti topgan manbalarga tayangan holda ishlagin."}`, isResearch);
+    steps.push({ agent: agents[i], result: output.text, sources: output.sources });
+    context += `\n\n${agents[i]} natijasi:\n${output.text}`;
   }
 
-  const final = await ask(agents[0], `Foydalanuvchi vazifasi: ${message}
+  const finalOutput = await ask(agents[0], `Foydalanuvchi vazifasi: ${message}
 
 Agentlar natijalari:
 ${context}
 
-Barcha natijalarni birlashtir. Bajarilgan va faqat tavsiya qilingan ishlarni alohida ko‘rsat. Haqiqatda bajarilmagan ishni bajarildi deb yozma.`);
-  steps.unshift({ agent: agents[0], result: final });
-  return { reply: final, steps };
+Barcha natijalarni birlashtir. Bajarilgan va faqat tavsiya qilingan ishlarni alohida ko‘rsat. Internetdan foydalanilgan bo‘lsa, manbalar ro‘yxati borligini ayt. Haqiqatda bajarilmagan ishni bajarildi deb yozma.`);
+  steps.unshift({ agent: agents[0], result: finalOutput.text, sources: [] });
+  const sources = [...new Map(steps.flatMap(step => step.sources || []).map(source => [source.url, source])).values()];
+  return { reply: finalOutput.text, steps, sources };
 }
 
 const server = http.createServer(async (req, res) => {
