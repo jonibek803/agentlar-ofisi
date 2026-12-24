@@ -206,7 +206,7 @@ Quyidagi mutaxassis rollarini bitta javob ichida qo'lla:
 
 Natijani o'zbek tilida bitta yaxlit, amaliy hisobot shaklida ber.
 Haqiqatan bajarilmagan tashqi amalni bajarildi deb ko'rsatma.`;
-  const mediaNote = attachments.length ? `\n\nFoydalanuvchi ${attachments.length} ta media fayl biriktirdi. Ularni ko'rib chiq. Rasm/video mazmunini tavsifla, montaj yoki motion dizayn uchun aniq kadrma-kadr taklif ber. Faylni o'zgartirdim yoki yangi media yaratdim deb aytma — faqat tahlil va bajarish rejasini ber.` : "";
+  const mediaNote = attachments.length ? `\n\nFoydalanuvchi ${attachments.length} ta media fayl biriktirdi. Har birini vizual tahlil qil. Video bo‘lsa: kadrlar ketma-ketligi, kamera harakati, montaj ritmi, rang, yorug‘lik, kompozitsiya va audio haqida fikr bildir; kuchli motion-design konsepsiyasi, sekundma-sekund montaj rejasi, transition, text animation, SFX va musiqa yo‘nalishini taklif qil. Rasm bo‘lsa: kompozitsiya, sifat, rang va tahrir/generatsiya uchun aniq prompt taklif qil. Faylni tahrir qildim yoki yangi media yaratdim deb yolg‘on aytma; faqat haqiqatan bajarilgan amalni bildir.` : "";
   const output = await ask(agents[0], task + mediaNote, false, false, attachments);
   const steps = [{ agent: agents[0], result: output.text, sources: output.sources }];
   await onProgress({ current: 1, total: 1, agent: agents[0] });
@@ -286,7 +286,7 @@ const server = http.createServer(async (req, res) => {
     let body = "";
     let bodyTooLarge = false;
     req.on("data", chunk => {
-      if (body.length + chunk.length > 24 * 1024 * 1024) {
+      if (body.length + chunk.length > 60 * 1024 * 1024) {
         bodyTooLarge = true;
         return;
       }
@@ -313,15 +313,14 @@ const server = http.createServer(async (req, res) => {
         const attachments = rawAttachments.map(file => {
           const mimeType = typeof file?.mimeType === "string" ? file.mimeType : "";
           const data = typeof file?.data === "string" ? file.data : "";
-          if (!(mimeType.startsWith("image/") || ["video/mp4", "video/webm", "video/quicktime"].includes(mimeType))) throw new Error("Faqat rasm yoki MP4, WebM, MOV video yuborish mumkin.");
+          if (!(mimeType.startsWith("image/") || ["video/mp4", "video/webm", "video/quicktime", "video/x-flv", "video/mpeg", "video/mpg", "video/avi", "video/x-msvideo", "video/wmv", "video/3gpp"].includes(mimeType))) throw new Error("Bu rasm yoki video formati qo‘llab-quvvatlanmaydi.");
           if (!data || !/^[A-Za-z0-9+/]+=*$/.test(data)) throw new Error("Media fayl formati noto‘g‘ri.");
           const size = Buffer.from(data, "base64").length;
-          if (size > 12 * 1024 * 1024) throw new Error("Har bir fayl 12 MB dan kichik bo‘lishi kerak.");
+          if (size > 20 * 1024 * 1024) throw new Error("Har bir fayl 20 MB dan kichik bo‘lishi kerak.");
           totalBytes += size;
           return { name: String(file.name || "media").slice(0, 150), mimeType, data };
         });
-        if (totalBytes > 16 * 1024 * 1024) throw new Error("Barcha fayllar jami 16 MB dan oshmasligi kerak.");
-        if (!message) throw new Error("Vazifa yozilmagan");
+        if (totalBytes > 40 * 1024 * 1024) throw new Error("Barcha fayllar jami 40 MB dan oshmasligi kerak.");
         if (message.length > 6000) throw new Error("Vazifa 6000 belgidan oshmasligi kerak.");
 
         const now = Date.now();
@@ -335,7 +334,7 @@ const server = http.createServer(async (req, res) => {
         }
 
         const jobId = randomUUID();
-        const initialJob = { status: "running", message, progress: { current: 0, total: agents.length - 1, agent: "Reja agenti" }, createdAt: now };
+        const initialJob = { status: "running", message, progress: { current: 0, total: 1, agent: "BOSS" }, createdAt: now };
         try {
           await saveJob(jobId, initialJob);
         } catch (error) {
