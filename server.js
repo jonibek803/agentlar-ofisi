@@ -2,12 +2,13 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { GoogleGenAI } from "@google/genai";
 
 const PORT = process.env.PORT || 3000;
 const KEY = process.env.GEMINI_API_KEY;
 const MODEL = "gemini-3.5-flash-lite";
-const ROOT = process.cwd();
+const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 const agents = [
   "Reja agenti",
@@ -143,6 +144,6 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-server.listen(PORT, () => {
+server.listen(PORT, "0.0.0.0", () => {
   console.log("Agentlar ofisi ishga tushdi: " + PORT);
 });
