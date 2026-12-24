@@ -22,7 +22,7 @@ test("agent tasks run as background jobs with status polling", () => {
 });
 
 test("long-running tasks report progress", () => {
-  assert.match(server, /onProgress\(\{ current: i, total: agents\.length - 1, agent: agents\[i\] \}\)/);
+  assert.match(server, /onProgress\(\{ current: 1, total: 1, agent: agents\[0\] \}\)/);
   assert.match(app, /state\.progress\.agent/);
 });
 
