@@ -17,8 +17,8 @@ test("agent tasks run as background jobs with status polling", () => {
   assert.match(server, /runTeam\(message \|\|/);
   assert.match(server, /url\.pathname\.startsWith\("\/api\/jobs\/"\)/);
   assert.match(app, /\/api\/jobs\//);
-  assert.match(app, /state\.status === "completed"/);
-  assert.match(app, /state\.status === "failed"/);
+  assert.match(app, /d\.status === "completed"/);
+  assert.match(app, /d\.status === "failed"/);
 });
 
 test("long-running tasks report progress", () => {
