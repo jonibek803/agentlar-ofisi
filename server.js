@@ -48,11 +48,11 @@ function setSessionCookie(res) {
   const payload = Buffer.from(JSON.stringify({ exp: Date.now() + SESSION_TTL })).toString("base64url");
   const token = payload + "." + signSession(payload);
   const secure = "; Secure";
-  res.setHeader("Set-Cookie", SESSION_COOKIE + "=" + encodeURIComponent(token) + "; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200" + secure);
+  res.setHeader("Set-Cookie", SESSION_COOKIE + "=" + encodeURIComponent(token) + "; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200" + secure);
 }
 function clearSessionCookie(res) {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  res.setHeader("Set-Cookie", SESSION_COOKIE + "=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0" + secure);
+  res.setHeader("Set-Cookie", SESSION_COOKIE + "=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0" + secure);
 }
 function readJson(req, limit = 20000) {
   return new Promise((resolve, reject) => {
