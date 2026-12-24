@@ -149,15 +149,16 @@ test("free local motion studio is available without external media API", () => {
 
 
 test("media creation bypasses the BOSS text pipeline", () => {
-  assert.match(app, /if\\(mediaIntent\\)\\{notice\\.remove\\(\\);addExternalMediaHelp\\(mediaIntent,message\\);return\\}/);
-  assert.doesNotMatch(app, /addTextMessage\\(result\\.reply\\|\\|"Javob olinmadi\\.",\"bot\"\\);if\\(mediaIntent\\)addExternalMediaHelp/);
+  assert.ok(app.includes("if(mediaIntent){notice.remove();addExternalMediaHelp(mediaIntent,message);return}"));
+  assert.ok(app.includes('addTextMessage(result.reply||"Javob olinmadi.","bot")'));
+  assert.doesNotMatch(app, /addTextMessage\(result\.reply\|\|"Javob olinmadi\.",\"bot\"\);if\(mediaIntent\)/);
 });
 
 test("real AI video is used only when a free provider model and quota are available", () => {
-  assert.match(app, /async function generateChatVideo/);
-  assert.match(app, /video\\/models\\?free=true/);
-  assert.match(app, /if\\(!list\\.length\\)throw Error/);
-  assert.match(app, /soxta, faqat yozuvlardan iborat video chiqarmadim/);
+  assert.ok(app.includes("async function generateChatVideo"));
+  assert.ok(app.includes("/video/models?free=true"));
+  assert.ok(app.includes("if(!list.length)throw Error"));
+  assert.ok(app.includes("soxta, faqat yozuvlardan iborat video chiqarmadim"));
   assert.doesNotMatch(app, /generateFreeMotionVideo/);
 });
 
