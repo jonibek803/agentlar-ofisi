@@ -17,7 +17,7 @@ if(photo){
   const glow=ctx.createRadialGradient(w*(.18+.65*progress),h*.28,10,w*.5,h*.5,Math.max(w,h)*.8);glow.addColorStop(0,a+"55");glow.addColorStop(1,bg);ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
 }
 const count=photo?(p==="particles"?48:22):(p==="particles"?85:42);
-for(let i=0;i<count;i++){const x=(i*137.5+t*(p==="minimal"?3:18)*(i%3+1))%(w+20)-10,y=(i*293.7)%(h+20)-10;ctx.globalAlpha=(photo?.1:.15)+(photo?.2:.35)*Math.abs(Math.sin(t*.7+i));ctx.fillStyle=i%2?a:b;ctx.beginPath();ctx.arc(x,y,(i%4)+1,0,Math.PI*2);ctx.fill()}
+for(let i=0;i<count;i++){const x=(i*137.5+t*(p==="minimal"?3:18)*(i%3+1))%(w+20)-10,y=(i*293.7)%(h+20)-10;ctx.globalAlpha=(photo ? .1 : .15)+(photo ? .2 : .35)*Math.abs(Math.sin(t*.7+i));ctx.fillStyle=i%2?a:b;ctx.beginPath();ctx.arc(x,y,(i%4)+1,0,Math.PI*2);ctx.fill()}
 ctx.globalAlpha=1;
 const head=$("headline").value.trim()||"SIZNING G‘OYANGIZ",sub=$("subline").value.trim(),fontSize=Math.min(w*.105,Math.max(34,w*.105));
 ctx.textAlign="left";ctx.textBaseline="middle";const left=w*.09,center=h*.48;
