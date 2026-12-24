@@ -89,4 +89,5 @@ test("larger media uploads are configured", () => {
   assert.ok(server.includes("40 * 1024 * 1024"));
   assert.ok(app.includes("MAX_FILE=20*1024*1024"));
   assert.ok(html.includes("har biri 20 MB, jami 40 MB gacha"));
+  assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
 });
