@@ -120,7 +120,7 @@ async function generateChatVideo(prompt,notice){
     const r=await fetch("https://gen.pollinations.ai/video/"+encodeURIComponent(prompt)+"?"+params,{headers:{Authorization:"Bearer "+chatPollenToken,"Prefer":"respond-async"}});
     let result=await readGeneratedVideo(r);
     if(result.jobId){if(notice)notice.textContent="Video navbatga qo‘yildi. Tayyorlanmoqda…";result=await pollChatVideoJob(result.jobId,chatPollenToken,notice)}
-    if(result.url&&!/^https:\\/\\//i.test(result.url))throw Error("Video xizmati xavfsiz bo‘lmagan havola qaytardi.");
+    if(result.url&&!/^https:\/\//i.test(result.url))throw Error("Video xizmati xavfsiz bo‘lmagan havola qaytardi.");
     showChatVideo(result,notice);
   }catch(e){
     if(notice)notice.textContent="AI video xizmati mavjud emas. Bepul motion-video zaxirasi ishga tushdi…";
