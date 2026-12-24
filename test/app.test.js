@@ -67,3 +67,9 @@ test("Supabase can persist job state outside server memory", () => {
   assert.match(schema, /enable row level security/);
   assert.match(schema, /grant all on table public\.agent_jobs to service_role/);
 });
+
+test("Supabase job records include the original user task", () => {
+  assert.match(server, /message: job\.message \|\| null/);
+  assert.match(server, /message, progress:/);
+  assert.match(schema, /message text/);
+});
