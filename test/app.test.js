@@ -40,3 +40,18 @@ test("UI inserts model output as text, not raw HTML", () => {
   assert.match(app, /item\.textContent = text/);
   assert.doesNotMatch(app, /\.innerHTML\s*=/);
 });
+
+test("agent API is protected by administrator sessions", () => {
+  assert.match(server, /ADMIN_PASSWORD/);
+  assert.match(server, /validSession\(req\)/);
+  assert.match(server, /url\.pathname === "\/api\/login"/);
+  assert.match(server, /url\.pathname === "\/api\/session"/);
+  assert.match(html, /id="login-form"/);
+  assert.match(app, /fetch\("\/api\/login"/);
+  assert.match(app, /bootSession\(\)/);
+});
+
+test("public health endpoint does not expose the administrator password", () => {
+  assert.match(server, /loginConfigured: !!ADMIN_PASSWORD/);
+  assert.doesNotMatch(server, /JSON\.stringify\(\{[^}]*ADMIN_PASSWORD/);
+});
