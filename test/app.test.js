@@ -84,6 +84,7 @@ test("Supabase job records include the original user task", () => {
 test("media chat accepts image and video attachments for Gemini analysis", () => {
   assert.match(html, /id="file-input"/);
   assert.match(app, /fileToBase64|toBase64/);
+  assert.match(app, /saveVideoForStudio/);
   assert.match(server, /inlineData: \{ mimeType: file\.mimeType, data: file\.data \}/);
   assert.match(server, /rawAttachments\.length > 4/);
   assert.match(server, /totalBytes > 50 \* 1024 \* 1024/);
@@ -95,7 +96,6 @@ test("larger media uploads are configured", () => {
   assert.ok(server.includes("50 * 1024 * 1024"));
   assert.ok(app.includes("MAX_FILE=25*1024*1024"));
   assert.ok(html.includes("har biri 25 MB, jami 50 MB gacha"));
-  assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
   assert.match(server, /https:\/\/aihorde\.net\/api\/v2\/generate\/async/);
   assert.match(app, /gen\.pollinations\.ai\/video/);
   assert.doesNotMatch(app, /location\.href="https:\/\/enter\.pollinations\.ai\/authorize/);
@@ -172,6 +172,9 @@ test("free local motion studio is available without external media API", () => {
   assert.match(studio, /id="speed"/);
   assert.match(studio, /id="videoCaption"/);
   assert.match(studio, /Montajni eksport/);
+  assert.match(motion, /async function importPendingVideo/);
+  assert.match(motion, /agentlar-ofisi-media/);
+  assert.match(motion, /Chatdan avtomatik yuklandi/);
   assert.match(motion, /getVideoStream/);
   assert.match(motion, /playbackRate=speed/);
   assert.match(motion, /enter\.pollinations\.ai\/authorize/);
