@@ -110,6 +110,8 @@ test("Motion Studio uses AI-generated image backgrounds with cinematic camera mo
   assert.match(studio, /api\/image-jobs/);
   assert.match(studio, /const panX=/);
   assert.match(studio, /ctx\.drawImage\(photo/);
+  assert.match(studio, /fade=Math\.min\(1,progress\*7/);
+  assert.match(studio, /const shade=ctx\.createLinearGradient/);
   assert.match(page, /AI RASM ONLAYN/);
   assert.doesNotMatch(studio, /image\.pollinations\.ai\/prompt/);
 });
