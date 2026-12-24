@@ -104,6 +104,8 @@ async function generateChatVideo(prompt,notice){
       const params=new URLSearchParams({response_type:"code",redirect_uri:location.origin+"/",state,code_challenge:challenge,code_challenge_method:"S256",models:"video",budget:"0",expiry:"7"});
       location.href="https://enter.pollinations.ai/authorize?"+params.toString();return;
     }
+    let optimizedPrompt=prompt;
+    try{const pr=await fetch("/api/video-prompt",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});if(pr.ok){const pd=await pr.json();if(typeof pd.prompt==="string"&&pd.prompt.trim())optimizedPrompt=pd.prompt.trim()}}catch{}
     if(notice)notice.textContent="Bepul AI video modeli tekshirilmoqda…";
     const mr=await fetch("https://gen.pollinations.ai/video/models?free=true&limit=10",{headers:{Authorization:"Bearer "+chatPollenToken}});
     if(!mr.ok){let msg="HTTP "+mr.status;try{const er=await mr.json();msg=er.error?.message||er.message||msg}catch{}throw Error("AI video xizmati hozir mavjud emas: "+msg)}
@@ -117,7 +119,7 @@ async function generateChatVideo(prompt,notice){
     const duration=allowed.length?(allowed.includes(8)?8:allowed[0]):Math.max(min,Math.min(8,max));
     if(notice)notice.textContent="AI video yaratilmoqda…";
     const params=new URLSearchParams({model,duration:String(duration),aspectRatio:"9:16"});
-    const r=await fetch("https://gen.pollinations.ai/video/"+encodeURIComponent(prompt)+"?"+params,{headers:{Authorization:"Bearer "+chatPollenToken,"Prefer":"respond-async"}});
+    const r=await fetch("https://gen.pollinations.ai/video/"+encodeURIComponent(optimizedPrompt)+"?"+params,{headers:{Authorization:"Bearer "+chatPollenToken,"Prefer":"respond-async"}});
     let result=await readGeneratedVideo(r);
     if(result.jobId){if(notice)notice.textContent="Video navbatga qo‘yildi. Tayyorlanmoqda…";result=await pollChatVideoJob(result.jobId,chatPollenToken,notice)}
     if(result.url&&!/^https:\/\//i.test(result.url))throw Error("Video xizmati xavfsiz bo‘lmagan havola qaytardi.");
