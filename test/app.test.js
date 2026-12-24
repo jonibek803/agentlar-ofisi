@@ -53,5 +53,5 @@ test("agent API is protected by administrator sessions", () => {
 
 test("public health endpoint does not expose the administrator password", () => {
   assert.match(server, /loginConfigured: !!ADMIN_PASSWORD/);
-  assert.doesNotMatch(server, /password\\s*:\\s*ADMIN_PASSWORD/);
+  assert.doesNotMatch(server, /password: ADMIN_PASSWORD/);
 });
