@@ -26,17 +26,29 @@ async function ask(role, task) {
   if (!KEY) throw new Error("GEMINI_API_KEY kiritilmagan");
 
   const ai = new GoogleGenAI({ apiKey: KEY });
-  const response = await ai.models.generateContent({
-    model: MODEL,
-    contents: `Sen ${role}san. O'zbek tilida ishlagin.
+  const contents = `Sen ${role}san. O'zbek tilida ishlagin.
 Vazifa: ${task}
 
 Faqat haqiqatda bajargan ishingni bildir.
 Internetga yoki tashqi dasturlarga kirmagan bo'lsang,
-kirganman deb aytma. Natijani aniq va tushunarli yoz.`
-  });
+kirganman deb aytma. Natijani aniq va tushunarli yoz.`;
 
-  return response.text || "Javob olinmadi.";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      const response = await ai.models.generateContent({
+        model: MODEL,
+        contents
+      });
+      return response.text || "Javob olinmadi.";
+    } catch (error) {
+      const detail = String(error?.message || error);
+      const temporary = /503|UNAVAILABLE|overload|temporar/i.test(detail);
+      if (!temporary || attempt === 2) throw error;
+      await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
+    }
+  }
+
+  throw new Error("Gemini javob bermadi. Keyinroq qayta urinib ko‘ring.");
 }
 
 async function runTeam(message) {
