@@ -11,10 +11,15 @@ const MODEL = "gemini-3.5-flash-lite";
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 
 const agents = [
-  "Reja agenti",
-  "Tadqiqot agenti",
-  "Ijro agenti",
-  "Tahlilchi agent"
+  "BOSS — vazifani boshqarish va yakuniy nazorat",
+  "Reja agenti — vazifani bosqichlarga ajratish",
+  "Tadqiqot agenti — mavjud bilimlar asosida ma’lumot yig‘ish",
+  "Tahlilchi agent — ma’lumotlarni tekshirish va xulosa qilish",
+  "Dasturchi agent — texnik yechim va kod takliflari",
+  "Dizayner agenti — interfeys va vizual yechimlar",
+  "Marketing agenti — auditoriya va targ‘ibot rejasi",
+  "Ijro agenti — bajarish rejasini shakllantirish",
+  "Loyiha menejeri — muddat, ustuvorlik va yakuniy hisobot"
 ];
 
 async function ask(role, task) {
@@ -36,29 +41,25 @@ kirganman deb aytma. Natijani aniq va tushunarli yoz.`
 
 async function runTeam(message) {
   const steps = [];
+  let context = `Foydalanuvchi vazifasi: ${message}`;
 
-  const plan = await ask("Reja agenti", message);
-  steps.push({ agent: agents[0], result: plan });
+  for (let i = 1; i < agents.length; i++) {
+    const result = await ask(agents[i], `${context}
 
-  const research = await ask(
-    "Tadqiqot agenti",
-    `${message}\nReja:\n${plan}`
-  );
-  steps.push({ agent: agents[1], result: research });
+Oldingi agentlar natijalarini hisobga ol. O‘z roling doirasida aniq, amaliy natija ber.
+Agar internet yoki tashqi tizimga ulanmagan bo‘lsang, buni ochiq ayt.`);
+    steps.push({ agent: agents[i], result });
+    context += `\n\n${agents[i]} natijasi:\n${result}`;
+  }
 
-  const execution = await ask(
-    "Ijro agenti",
-    `${message}\nReja:\n${plan}\nTadqiqot:\n${research}`
-  );
-  steps.push({ agent: agents[2], result: execution });
+  const final = await ask(agents[0], `Foydalanuvchi vazifasi: ${message}
 
-  const result = await ask(
-    "Tahlilchi agent",
-    `${message}\nIjro natijasi:\n${execution}`
-  );
-  steps.push({ agent: agents[3], result });
+Agentlar natijalari:
+${context}
 
-  return { reply: result, steps };
+Barcha natijalarni birlashtir. Bajarilgan va faqat tavsiya qilingan ishlarni alohida ko‘rsat. Haqiqatda bajarilmagan ishni bajarildi deb yozma.`);
+  steps.unshift({ agent: agents[0], result: final });
+  return { reply: final, steps };
 }
 
 const server = http.createServer(async (req, res) => {
