@@ -97,7 +97,7 @@ test("larger media uploads are configured", () => {
   assert.doesNotMatch(app, /location\.href="https:\/\/enter\.pollinations\.ai\/authorize/);
   assert.match(app, /Sahna rejasi tayyor/);
   assert.doesNotMatch(app, /generateFreeMotionVideo/);
-  assert.match(app, /So‘rovdagi gaplarni ekranga yoziladigan matn deb/);
+  assert.match(server, /So‘rovdagi gaplarni ekranga yoziladigan matn deb/);
   assert.match(app, /detectMediaIntent/);
   assert.match(app, /if\(mediaIntent\)\{notice\.remove\(\);addExternalMediaHelp\(mediaIntent,message\);return\}/);
   assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
