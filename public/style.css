@@ -1,26 +1,19 @@
-
 *{box-sizing:border-box}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#172747,#0a1222 42%,#060a12);color:#edf3ff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-.app{width:min(760px,100%);min-height:100vh;margin:auto;padding:24px;display:flex;flex-direction:column}
-.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 0 28px;border-bottom:1px solid #ffffff18}
-.brand{display:flex;align-items:center;gap:12px}
-.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#8bd8ff,#4779ef);color:#071020;font-size:24px;font-weight:900}
-.brand h1{font-size:13px;letter-spacing:2px;margin:0}
-.brand p{font-size:11px;color:#8496b7;margin:5px 0 0}
-.status{font-size:11px;color:#9db6da;border:1px solid #ffffff20;border-radius:30px;padding:8px 11px}
-.hero{padding:64px 0 28px}
-.eyebrow{font-size:10px;letter-spacing:2.5px;color:#78caff;font-weight:700}
-.hero h2{font-size:clamp(34px,8vw,58px);line-height:1.08;letter-spacing:-2px;margin:18px 0}
-.hero h2 span{background:linear-gradient(90deg,#8ce5ff,#8c9dff);color:transparent;background-clip:text}
-.hero p{color:#9aabc7;font-size:14px;line-height:1.6}
-.messages{flex:1;min-height:180px;max-height:42vh;overflow:auto;display:flex;flex-direction:column;gap:12px;padding:18px 0}
-.message{max-width:88%;padding:14px 16px;border-radius:16px;font-size:14px;line-height:1.55;white-space:pre-wrap}
-.message.bot{align-self:flex-start;background:#15233a;border:1px solid #ffffff12;color:#e5efff;border-bottom-left-radius:5px}
-.message.user{align-self:flex-end;background:linear-gradient(135deg,#397bd5,#5868d9);color:white;border-bottom-right-radius:5px}
-.chat{display:flex;gap:10px;padding:10px;border:1px solid #ffffff20;background:#111d30;border-radius:18px}
-.chat input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:white;font-size:14px;padding:10px}
-.chat input::placeholder{color:#7185a7}
-.chat button{border:0;border-radius:12px;padding:0 18px;background:linear-gradient(135deg,#80dfff,#6388f5);color:#071020;font-weight:750}
-.chat button:disabled{opacity:.6}
-footer{text-align:center;color:#526783;font-size:9px;letter-spacing:1.7px;padding:24px 0 4px}
-@media(max-width:480px){.app{padding:18px}.hero{padding-top:48px}.chat button{padding:0 13px}}
+:root{color-scheme:dark}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,#1a3154,#0a1222 46%,#060a12);color:#edf3ff;font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.app{width:min(900px,100%);min-height:100vh;margin:auto;padding:24px;display:flex;flex-direction:column}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:10px 0 22px;border-bottom:1px solid #ffffff18;gap:12px}
+.brand{display:flex;align-items:center;gap:12px}.logo{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#8bd8ff,#4779ef);color:#071020;font-size:24px;font-weight:900;box-shadow:0 8px 28px #4779ef44}
+.brand h1{font-size:13px;letter-spacing:2px;margin:0}.brand p{font-size:11px;color:#8496b7;margin:5px 0 0}
+.status{font-size:11px;color:#d8b77a;border:1px solid #ffffff20;border-radius:30px;padding:8px 11px;white-space:nowrap}.status.online{color:#8ce8bd;border-color:#55d69a55}
+.hero{padding:44px 0 28px}.eyebrow{font-size:10px;letter-spacing:2.5px;color:#78caff;font-weight:750}
+.hero h2{font-size:clamp(34px,8vw,58px);line-height:1.08;letter-spacing:-2px;margin:16px 0}.hero h2 span{background:linear-gradient(90deg,#8ce5ff,#9c9dff);color:transparent;background-clip:text}.hero p{color:#9aabc7;font-size:14px;line-height:1.6;max-width:540px}
+.team{border:1px solid #ffffff17;background:#0d192b99;border-radius:20px;padding:18px;margin:4px 0 20px}.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.section-head h3{margin:6px 0 0;font-size:18px}.count{font-size:10px;letter-spacing:1px;color:#91b9ed;border:1px solid #ffffff20;border-radius:20px;padding:7px 10px}
+.agents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.agent{display:flex;align-items:center;gap:9px;min-width:0;padding:11px;border-radius:12px;background:#17253a;border:1px solid #ffffff0c}.agent b{display:block;font-size:11px;font-weight:700}.agent small{display:block;color:#8295b4;font-size:10px;margin-top:4px}.agent-dot{width:8px;height:8px;flex:none;border-radius:50%;background:#5b83a9}.agents.working .agent-dot{background:#67dcb0;box-shadow:0 0 10px #67dcb088;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{opacity:.35;transform:scale(.75)}}
+.messages{min-height:130px;display:flex;flex-direction:column;gap:12px;padding:8px 0 18px}.message{max-width:92%;padding:14px 16px;border-radius:16px;font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}.message.bot{align-self:flex-start;background:#15233a;border:1px solid #ffffff12;color:#e5efff;border-bottom-left-radius:5px}.message.user{align-self:flex-end;background:linear-gradient(135deg,#397bd5,#5868d9);color:white;border-bottom-right-radius:5px}
+.results{width:100%;border:1px solid #ffffff18;background:#0d192b;border-radius:16px;padding:15px}.results h3{font-size:14px;margin:0 0 10px}.result-card{border-top:1px solid #ffffff12;padding:10px 2px}.result-card summary{cursor:pointer;color:#a8dfff;font-size:12px;font-weight:700}.result-card p{white-space:pre-wrap;color:#c4d1e5;font-size:12px;line-height:1.65;margin:10px 0 2px}
+.chat{display:flex;gap:10px;padding:10px;border:1px solid #ffffff20;background:#111d30;border-radius:18px;position:sticky;bottom:8px}.chat input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:white;font-size:14px;padding:10px}.chat input::placeholder{color:#7185a7}.chat button{border:0;border-radius:12px;padding:0 18px;background:linear-gradient(135deg,#80dfff,#6388f5);color:#071020;font-weight:750;cursor:pointer}.chat button:disabled{opacity:.55;cursor:wait}.chat input:disabled{opacity:.55}
+footer{text-align:center;color:#526783;font-size:9px;letter-spacing:1.5px;padding:22px 0 4px}
+@media(max-width:600px){.app{padding:16px}.hero{padding-top:34px}.agents{grid-template-columns:repeat(2,minmax(0,1fr))}.agent{padding:10px 8px}.agent b{font-size:10px}.agent small{font-size:9px}.chat button{padding:0 13px}.status{font-size:9px;padding:7px 8px}}
+@media(max-width:360px){.agents{grid-template-columns:1fr}.brand h1{font-size:11px}}
