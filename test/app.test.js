@@ -159,10 +159,10 @@ test("chat creates an exportable motion-video fallback when free AI video is una
 
 test("motion video director skill is installed and used to optimize provider prompts", () => {
   const skill = fs.readFileSync(new URL("../skills/motion-video/SKILL.md", import.meta.url), "utf8");
-  assert.match(skill, /Quality gate/);
-  assert.match(skill, /actual video file/);
-  assert.match(server, /url\\.pathname === "\\/api\\/video-prompt"/);
-  assert.match(server, /skills\\/motion-video\\/SKILL\\.md/);
-  assert.match(app, /fetch\\("\\/api\\/video-prompt"/);
-  assert.match(app, /encodeURIComponent\\(optimizedPrompt\\)/);
+  assert.ok(skill.includes("Quality gate"));
+  assert.ok(skill.includes("actual video file"));
+  assert.ok(server.includes('url.pathname === "/api/video-prompt"'));
+  assert.ok(server.includes('skills/motion-video/SKILL.md'));
+  assert.ok(app.includes('fetch("/api/video-prompt"'));
+  assert.ok(app.includes("encodeURIComponent(optimizedPrompt)"));
 });
