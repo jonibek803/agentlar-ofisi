@@ -105,7 +105,7 @@ test("AI video output is validated and long jobs are polled", () => {
   assert.match(app, /pollChatVideoJob/);
   assert.match(app, /application\/json/);
   assert.match(app, /video\//);
-  assert.match(app, /Videoni ochish \\/ saqlash/);
+  assert.ok(app.includes("Videoni ochish / saqlash"));
   assert.match(server, /SameSite=Lax/);
 });
 test("free local motion studio is available without external media API", () => {
