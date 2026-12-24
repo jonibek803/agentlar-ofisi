@@ -5,13 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080e1b">
 <title>Agentlar Ofisi</title>
-<link rel="stylesheet" href="/style.css?v=20261224-4">
+<link rel="stylesheet" href="/style.css?v=20261224-5">
 </head>
 <body>
-<main class="app">
+<section id="login-screen" class="login-screen">
+  <form id="login-form" class="login-card">
+    <div class="logo">A</div>
+    <div class="eyebrow">XAVFSIZ KIRISH</div>
+    <h1>AGENTLAR OFISI</h1>
+    <p>Davom etish uchun administrator parolini kiriting.</p>
+    <input id="login-password" type="password" placeholder="Administrator paroli" autocomplete="current-password" required>
+    <button id="login-button" type="submit">Kirish</button>
+    <div id="login-error" role="status"></div>
+  </form>
+</section>
+<main class="app" id="app" hidden>
 <header class="topbar">
   <div class="brand"><div class="logo">A</div><div><h1>AGENTLAR OFISI</h1><p>Bulutli AI boshqaruv markazi</p></div></div>
-  <span id="status" class="status">Server tekshirilmoqda...</span>
+  <div class="top-actions"><span id="status" class="status">Server tekshirilmoqda...</span><button id="logout" type="button">Chiqish</button></div>
 </header>
 <section class="hero">
   <div class="eyebrow">BOSH DIREKTOR • AI BOSS</div>
@@ -41,6 +52,6 @@
 </form>
 <footer>AGENTLAR OFISI • AI JAMOA • BULUTLI SERVER</footer>
 </main>
-<script src="/app.js?v=20261224-4"></script>
+<script src="/app.js?v=20261224-5"></script>
 </body>
 </html>
