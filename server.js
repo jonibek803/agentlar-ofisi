@@ -214,10 +214,6 @@ async function runTeam(message, onProgress = () => {}, attachments = []) {
     : "";
   const context = `Foydalanuvchining asl topshirig'i: ${message}${mediaNote}\n\nTopshiriqni mustaqil tushun. Keraksiz savol bilan ishni to'xtatma; yetishmayotgan mayda tafsilotlarda oqilona taxmin qil va taxminni ochiq ayt. Bajarilmagan ishni bajarildi deb ko'rsatma.`;
 
-  await onProgress({ current: 1, total: 6, agent: "Reja agenti", detail: "Vazifa tushunilib, ish rejasi tuzilmoqda" });
-  const plan = await ask("Reja agenti", context + "\n\nVazifani 3-6 aniq bosqichga ajrat. Maqsad, kerakli natija, cheklovlar va tekshiruv mezonlarini yoz. Hozircha yakuniy javob bermagin.", false, false, []);
-  steps.push({ agent: "Reja agenti", result: plan.text, sources: plan.sources || [] });
-
   const specialists = [
     { name: "Tadqiqot agenti", instruction: "Kerakli faktlar, dalillar va variantlarni o'rgan. Faqat zarur bo'lsa internetdan izla; manbalarni tekshir va taxminni fakt sifatida yozma.", search: needsWeb },
     { name: "Tahlilchi agent", instruction: "Reja va biriktirilgan media materiallarini tanqidiy tekshir. Mantiqiy xatolar, xavflar, noma'lum jihatlar va sifat mezonlarini aniqlagin.", attachments },
@@ -232,6 +228,10 @@ async function runTeam(message, onProgress = () => {}, attachments = []) {
     { name: "Loyiha menejeri", instruction: "Oldingi agentlar natijalarini ko'rib chiq. To'liqlik, muddat, ustuvorlik, xavf va yakuniy tekshiruvni bahola. Yetishmayotgan muhim ishni ko'rsat." }
   ];
   const total = specialists.length + 2;
+  await onProgress({ current: 1, total, agent: "Reja agenti", detail: "Vazifa tushunilib, ish rejasi tuzilmoqda" });
+  const plan = await ask("Reja agenti", context + "\n\nVazifani 3-6 aniq bosqichga ajrat. Maqsad, kerakli natija, cheklovlar va tekshiruv mezonlarini yoz. Hozircha yakuniy javob bermagin.", false, false, []);
+  steps.push({ agent: "Reja agenti", result: plan.text, sources: plan.sources || [] });
+
   const outputs = [];
   for (let i = 0; i < specialists.length; i++) {
     const specialist = specialists[i];
