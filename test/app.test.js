@@ -94,8 +94,8 @@ test("larger media uploads are configured", () => {
   assert.match(app, /https:\/\/reframe-os\.netlify\.app\//);
   assert.match(app, /https:\/\/image\.pollinations\.ai\/prompt/);
   assert.match(app, /gen\.pollinations\.ai\/video/);
-  assert.match(app, /enter\.pollinations\.ai\/authorize/);
-  assert.match(app, /budget:"0"/);
+  assert.doesNotMatch(app, /location\.href="https:\/\/enter\.pollinations\.ai\/authorize/);
+  assert.match(app, /Professional motion-design video render qilinmoqda/);
   assert.match(app, /detectMediaIntent/);
   assert.match(app, /So‘rovingiz bo‘yicha rasm tayyorlanmoqda/);
 });
@@ -148,9 +148,9 @@ test("video generation starts independently from agent completion", () => {
 
 test("chat creates an exportable motion-video fallback when free AI video is unavailable", () => {
   assert.match(app, /async function generateFreeMotionVideo/);
-  assert.match(app, /canvas\.captureStream\(24\)/);
+  assert.match(app, /canvas\.captureStream\(30\)/);
   assert.match(app, /new MediaRecorder/);
-  assert.match(app, /Bepul motion-video tayyorlanmoqda/);
+  assert.match(app, /Professional motion-design video render qilinmoqda/);
   assert.match(app, /Pollinations hisobida bepul video modeli mavjud emas/);
   assert.match(app, /result\.fallback\?"MOTION VIDEO — TAYYOR"/);
   assert.match(app, /agentlar-ofisi-video\."/);
