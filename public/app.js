@@ -143,7 +143,7 @@ async function checkStatus() {
     const response = await fetch("/api/health", { cache: "no-store" });
     if (!response.ok) throw new Error("Server javob bermadi");
     const data = await response.json();
-    statusText.textContent = data.ai ? "API kaliti sozlangan" : "API kalit topilmadi";
+    statusText.textContent = !data.ai ? "API kalit topilmadi" : data.persistence ? "AI va Supabase ulangan" : "AI ishlaydi • Supabase ulanmagan";
     statusText.classList.toggle("online", !!data.ai);
   } catch {
     statusText.textContent = "Server bilan aloqa yo‘q";
